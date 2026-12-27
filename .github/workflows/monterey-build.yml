@@ -32,7 +32,7 @@ concurrency:
 jobs:
   build:
     name: Build universal Monterey app + DMG
-    runs-on: macos-15-intel
+    runs-on: macos-15
     timeout-minutes: 60
     env:
       PROJECT: boringNotch.xcodeproj
