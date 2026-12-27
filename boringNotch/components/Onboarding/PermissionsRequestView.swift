@@ -25,8 +25,7 @@ struct PermissionRequestView: View {
                 .padding(.top, 32)
 
             Text(title)
-                .font(.title)
-                .fontWeight(.semibold)
+                .font(.title.weight(.semibold))
 
             Text(description)
                 .multilineTextAlignment(.center)

@@ -22,8 +22,7 @@ struct OnboardingFinishView: View {
                 .padding()
 
             Text("You're All Set!")
-                .font(.largeTitle)
-                .fontWeight(.bold)
+                .font(.largeTitle.weight(.bold))
 
             Text("You can now enjoy the app. If you want to tweak things further, you can always visit the settings.")
                 .font(.body)

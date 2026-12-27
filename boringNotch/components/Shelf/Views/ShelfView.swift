@@ -89,8 +89,7 @@ struct ShelfView: View {
                     
                     Text("Drop files here")
                         .foregroundStyle(.gray)
-                        .font(.system(.title3, design: .rounded))
-                        .fontWeight(.medium)
+                        .font(.system(.title3, design: .rounded).weight(.medium))
                 }
             } else {
                 ScrollView(.horizontal, showsIndicators: false) {

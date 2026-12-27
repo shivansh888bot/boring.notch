@@ -44,7 +44,7 @@ struct BatteryView: View {
 
             Image(systemName: icon)
                 .resizable()
-                .fontWeight(.thin)
+                .font(.body.weight(.thin))
                 .aspectRatio(contentMode: .fit)
                 .foregroundColor(.white.opacity(0.5))
                 .frame(
@@ -102,42 +102,34 @@ struct BatteryMenuView: View {
 
             HStack {
                 Text("Battery Status")
-                    .font(.headline)
-                    .fontWeight(.semibold)
+                    .font(.headline.weight(.semibold))
                 Spacer()
                 Text("\(Int(levelBattery))%")
-                    .font(.headline)
-                    .fontWeight(.semibold)
+                    .font(.headline.weight(.semibold))
             }
             
             VStack(alignment: .leading, spacing: 8) {
                 Text("Max Capacity: \(Int(maxCapacity))%")
-                    .font(.subheadline)
-                    .fontWeight(.regular)
+                    .font(.subheadline.weight(.regular))
                 if isInLowPowerMode {
                     Label("Low Power Mode", systemImage: "bolt.circle")
-                        .font(.subheadline)
-                        .fontWeight(.regular)
+                        .font(.subheadline.weight(.regular))
                 }
                 if isCharging {
                     Label("Charging", systemImage: "bolt.fill")
-                        .font(.subheadline)
-                        .fontWeight(.regular)
+                        .font(.subheadline.weight(.regular))
                 }
                 if isPluggedIn {
                     Label("Plugged In", systemImage: "powerplug.fill")
-                        .font(.subheadline)
-                        .fontWeight(.regular)
+                        .font(.subheadline.weight(.regular))
                 }
                 if timeToFullCharge > 0 {
                     Label("Time to Full Charge: \(timeToFullCharge) min", systemImage: "clock")
-                        .font(.subheadline)
-                        .fontWeight(.regular)
+                        .font(.subheadline.weight(.regular))
                 }
                 if !isCharging && isPluggedIn && levelBattery >= 80 {
                     Label("Charging on Hold: Desktop Mode", systemImage: "desktopcomputer")
-                        .font(.subheadline)
-                        .fontWeight(.regular)
+                        .font(.subheadline.weight(.regular))
                 }
                     
             }
@@ -147,7 +139,7 @@ struct BatteryMenuView: View {
 
             Button(action: openBatteryPreferences) {
                 Label("Battery Settings", systemImage: "gearshape")
-                    .fontWeight(.regular)
+                    .font(.body.weight(.regular))
             }
             .frame(maxWidth: .infinity)
             .buttonStyle(.plain)

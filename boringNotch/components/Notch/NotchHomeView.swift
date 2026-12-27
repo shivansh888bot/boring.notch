@@ -152,7 +152,7 @@ struct MusicControlsView: View {
                         .ensureMinimumBrightness(factor: 0.6) : .gray,
                 frameWidth: width
             )
-            .fontWeight(.medium)
+            .font(.headline.weight(.medium))
             if Defaults[.enableLyrics] {
                 TimelineView(.animation(minimumInterval: 0.25)) { timeline in
                     let currentElapsed: Double = {
@@ -499,12 +499,11 @@ struct MusicSliderView: View {
                 Spacer()
                 Text(timeString(from: duration))
             }
-            .fontWeight(.medium)
             .foregroundColor(
                 Defaults[.playerColorTinting]
                     ? Color(nsColor: color).ensureMinimumBrightness(factor: 0.6) : .gray
             )
-            .font(.caption)
+            .font(.caption.weight(.medium))
         }
         .onChange(of: currentDate) { _ in
            guard !dragging, timestampDate.timeIntervalSince(lastDragged) > -1 else { return }

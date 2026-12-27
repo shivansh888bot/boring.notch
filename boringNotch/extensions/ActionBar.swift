@@ -24,7 +24,7 @@ extension View {
                     .frame(maxWidth: .infinity, alignment: .leading)
                 }
                 .frame(height: 24)
-                .background(.separator)
+                .background(Color(nsColor: .separatorColor))
             }
     }
 }

@@ -22,7 +22,7 @@ struct EditPanelView: View {
                     Label("Close", systemImage: "xmark")
                 }
                 .controlSize(.large)
-                .buttonStyle(AccessoryBarButtonStyle())
+                .buttonStyle(.bordered)
             }
             .padding()
         }

@@ -171,7 +171,7 @@ struct GeneralSettings: View {
                 Defaults.Toggle(key: .showOnAllDisplays) {
                     Text("Show on all displays")
                 }
-                .onChange(of: showOnAllDisplays) {
+                .onChange(of: showOnAllDisplays) { _ in
                     NotificationCenter.default.post(
                         name: Notification.Name.showOnAllDisplaysChanged, object: nil)
                 }
@@ -180,7 +180,7 @@ struct GeneralSettings: View {
                         Text(screen.name).tag(screen.uuid as String?)
                     }
                 }
-                .onChange(of: NSScreen.screens) {
+                .onChange(of: NSScreen.screens) { _ in
                     screens = NSScreen.screens.compactMap { screen in
                         guard let uuid = screen.displayUUID else { return nil }
                         return (uuid, screen.localizedName)
@@ -191,7 +191,7 @@ struct GeneralSettings: View {
                 Defaults.Toggle(key: .automaticallySwitchDisplay) {
                     Text("Automatically switch displays")
                 }
-                    .onChange(of: automaticallySwitchDisplay) {
+                    .onChange(of: automaticallySwitchDisplay) { _ in
                         NotificationCenter.default.post(
                             name: Notification.Name.automaticallySwitchDisplayChanged, object: nil)
                     }
@@ -213,7 +213,7 @@ struct GeneralSettings: View {
                     Text("Custom height")
                         .tag(WindowHeightMode.custom)
                 }
-                .onChange(of: notchHeightMode) {
+                .onChange(of: notchHeightMode) { _ in
                     switch notchHeightMode {
                     case .matchRealNotchSize:
                         notchHeight = 38
@@ -229,7 +229,7 @@ struct GeneralSettings: View {
                     Slider(value: $notchHeight, in: 15...45, step: 1) {
                         Text("Custom notch size - \(notchHeight, specifier: "%.0f")")
                     }
-                    .onChange(of: notchHeight) {
+                    .onChange(of: notchHeight) { _ in
                         NotificationCenter.default.post(
                             name: Notification.Name.notchHeightChanged, object: nil)
                     }
@@ -242,7 +242,7 @@ struct GeneralSettings: View {
                     Text("Custom height")
                         .tag(WindowHeightMode.custom)
                 }
-                .onChange(of: nonNotchHeightMode) {
+                .onChange(of: nonNotchHeightMode) { _ in
                     switch nonNotchHeightMode {
                     case .matchMenuBar:
                         nonNotchHeight = 24
@@ -258,7 +258,7 @@ struct GeneralSettings: View {
                     Slider(value: $nonNotchHeight, in: 0...40, step: 1) {
                         Text("Custom notch size - \(nonNotchHeight, specifier: "%.0f")")
                     }
-                    .onChange(of: nonNotchHeight) {
+                    .onChange(of: nonNotchHeight) { _ in
                         NotificationCenter.default.post(
                             name: Notification.Name.notchHeightChanged, object: nil)
                     }
@@ -279,7 +279,7 @@ struct GeneralSettings: View {
         }
         .accentColor(.effectiveAccent)
         .navigationTitle("General")
-        .onChange(of: openNotchOnHover) {
+        .onChange(of: openNotchOnHover) { _ in
             if !openNotchOnHover {
                 enableGestures = true
             }
@@ -345,7 +345,7 @@ struct GeneralSettings: View {
                             .foregroundStyle(.secondary)
                     }
                 }
-                .onChange(of: minimumHoverDuration) {
+                .onChange(of: minimumHoverDuration) { _ in
                     NotificationCenter.default.post(
                         name: Notification.Name.notchHeightChanged, object: nil)
                 }
@@ -563,7 +563,7 @@ struct HUD: View {
                     Text("Inline")
                         .tag(true)
                 }
-                .onChange(of: Defaults[.inlineHUD]) {
+                .onChange(of: Defaults[.inlineHUD]) { _ in
                     if Defaults[.inlineHUD] {
                         withAnimation {
                             Defaults[.systemEventIndicatorShadow] = false
@@ -943,7 +943,7 @@ struct Shelf: View {
                 Defaults.Toggle(key: .expandedDragDetection) {
                     Text("Expanded drag detection area")
                 }
-                .onChange(of: expandedDragDetection) {
+                .onChange(of: expandedDragDetection) { _ in
                     NotificationCenter.default.post(
                         name: Notification.Name.expandedDragDetectionChanged,
                         object: nil
@@ -1258,8 +1258,7 @@ struct Appearance: View {
                             Spacer(minLength: 0)
                             if selectedVisualizer == visualizer {
                                 Text("selected")
-                                    .font(.caption)
-                                    .fontWeight(.medium)
+                                    .font(.caption.weight(.medium))
                                     .foregroundStyle(.secondary)
                                     .padding(.trailing, 8)
                             }
@@ -1488,8 +1487,7 @@ struct Advanced: View {
                         // Custom color options
                         VStack(alignment: .leading, spacing: 12) {
                             Text("Color Presets")
-                                .font(.caption)
-                                .fontWeight(.semibold)
+                                .font(.caption.weight(.semibold))
                                 .foregroundStyle(.secondary)
                             
                             HStack(spacing: 12) {
@@ -1590,8 +1588,7 @@ struct Advanced: View {
                                 )
 
                             Text("Default")
-                                .fontWeight(.medium)
-                                .font(.caption)
+                                .font(.caption.weight(.medium))
                                 .foregroundStyle(icon == selectedIcon ? .white : .secondary)
                                 .padding(.horizontal, 10)
                                 .padding(.vertical, 3)
@@ -1768,8 +1765,8 @@ func comingSoonTag() -> some View {
         .font(.footnote.bold())
         .padding(.vertical, 3)
         .padding(.horizontal, 6)
-        .background(Color(nsColor: .secondarySystemFill))
-        .clipShape(.capsule)
+        .background(Color.primary.opacity(0.08))
+        .clipShape(Capsule())
 }
 
 func customBadge(text: String) -> some View {
@@ -1778,8 +1775,8 @@ func customBadge(text: String) -> some View {
         .font(.footnote.bold())
         .padding(.vertical, 3)
         .padding(.horizontal, 6)
-        .background(Color(nsColor: .secondarySystemFill))
-        .clipShape(.capsule)
+        .background(Color.primary.opacity(0.08))
+        .clipShape(Capsule())
 }
 
 func warningBadge(_ text: String, _ description: String) -> some View {

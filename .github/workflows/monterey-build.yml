@@ -1,7 +1,7 @@
 # Dynamic Island Air — Monterey (macOS 12) universal build for Sir's 2017 MacBook Air.
 # Public GPL fork => GitHub-hosted macOS minutes are free/unlimited (Rs 0).
 # NOTE: cue card asked for macos-13, but that runner image was retired
-# 2025-12-04 (macos-14 retired 2026-11-02). macos-15 (Xcode 16) still
+# 2025-12-04 (macos-14 retired 2026-11-02). macos-15 + Xcode 26.3 still
 # builds MACOSX_DEPLOYMENT_TARGET=12.0 universal x86_64+arm64 binaries.
 name: Monterey Build (Dynamic Island Air)
 
@@ -32,7 +32,7 @@ concurrency:
 jobs:
   build:
     name: Build universal Monterey app + DMG
-    runs-on: macos-15
+    runs-on: macos-26-intel
     timeout-minutes: 60
     env:
       PROJECT: boringNotch.xcodeproj
@@ -43,10 +43,20 @@ jobs:
       - name: Checkout
         uses: actions/checkout@v4
 
+      # macos-15 defaults to Xcode 16.4 (Swift 6.1), but the resolved
+      # swift-syntax 602.0.0 needs Swift 6.2 tools. Xcode 26.3 is installed
+      # on the macos-15 image; select it explicitly (deployment target
+      # stays 12.0, so the binary still runs on Monterey).
+      - name: Select Xcode 26.3
+        run: |
+          ls -d /Applications/Xcode*.app || true
+          for x in /Applications/Xcode_26.3.app /Applications/Xcode_26.6.app /Applications/Xcode.app; do if [ -d "$x" ]; then sudo xcode-select -s "$x"; break; fi; done
+
       - name: Toolchain
         run: |
           sw_vers
           xcodebuild -version
+          swift --version
           ls -d /Applications/Xcode*.app 2>/dev/null || true
           uname -m
 
@@ -64,7 +74,21 @@ jobs:
           echo "Scheme '${SCHEME}' present."
 
       - name: Resolve Swift packages
-        run: xcodebuild -resolvePackageDependencies -project "$PROJECT" -scheme "$SCHEME"
+        run: |
+          xcodebuild -resolvePackageDependencies -project "$PROJECT" -scheme "$SCHEME"
+          # Package.resolved is not committed yet (LaunchAtLogin swap made
+          # upstream's stale). Print + upload the generated one so it can be
+          # committed verbatim after the first successful resolve.
+          RESOLVED="$PROJECT/project.xcworkspace/xcshareddata/swiftpm/Package.resolved"
+          if [ -f "$RESOLVED" ]; then cat "$RESOLVED"; else echo "::warning::No Package.resolved generated at $RESOLVED"; fi
+
+      - name: Upload generated Package.resolved
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: package-resolved
+          path: ${{ env.PROJECT }}/project.xcworkspace/xcshareddata/swiftpm/Package.resolved
+          if-no-files-found: ignore
 
       - name: Build (Release, universal, macOS 12.0, unsigned)
         shell: bash
@@ -225,5 +249,5 @@ jobs:
             echo "## Monterey build"
             echo "- Runner: macos-15, scheme: $SCHEME, config: $CONFIGURATION"
             echo "- Target: universal x86_64+arm64, MACOSX_DEPLOYMENT_TARGET=12.0, ad-hoc signed"
-            echo "- DMG: $DMG_NAME (artifact BoringNotch-MontereyAir-dmg)"
+            echo "- DMG: $DMG_NAME (artifact DynamicIslandAir-Monterey-dmg)"
           } >> "$GITHUB_STEP_SUMMARY"

@@ -27,8 +27,7 @@ struct MusicControllerSelectionView: View {
     var body: some View {
         VStack(spacing: 20) {
             Text("Choose a Music Source")
-                .font(.title)
-                .fontWeight(.bold)
+                .font(.title.weight(.bold))
                 .padding(.top, 24)
 
             Text("Select the music source you want to use. You can change this later in the app settings.")
@@ -88,8 +87,7 @@ struct ControllerOptionView: View {
 
             VStack(alignment: .leading, spacing: 4) {
                 Text(controller.rawValue)
-                    .font(.headline)
-                    .fontWeight(.semibold)
+                    .font(.headline.weight(.semibold))
 
                 Text(controller.description)
                     .font(.subheadline)

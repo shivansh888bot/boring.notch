@@ -127,8 +127,7 @@ struct WheelPicker: View {
                         .stroke(Color.gray.opacity(0.3), lineWidth: 0)
                 )
             Text("\(date.date)")
-                .font(.body)
-                .fontWeight(.medium)
+                .font(.body.weight(.medium))
                 .foregroundColor(isSelected ? .white : Color(white: isToday ? 0.9 : 0.65))
         }
     }
@@ -182,12 +181,10 @@ struct CalendarView: View {
             HStack(alignment: .top, spacing: 8) {
                 VStack(alignment: .leading) {
                     Text(selectedDate.formatted(.dateTime.month(.abbreviated)))
-                        .font(.title3)
-                        .fontWeight(.semibold)
+                        .font(.title3.weight(.semibold))
                         .foregroundColor(.white)
                     Text(selectedDate.formatted(.dateTime.year()))
-                        .font(.title3)
-                        .fontWeight(.light)
+                        .font(.title3.weight(.light))
                         .foregroundColor(Color(white: 0.65))
                 }
 
@@ -364,8 +361,7 @@ struct EventListView: View {
                         VStack(alignment: .trailing, spacing: 4) {
                             if event.isAllDay {
                                 Text("All-day")
-                                    .font(.caption)
-                                    .fontWeight(.medium)
+                                    .font(.caption.weight(.medium))
                                     .foregroundColor(.white)
                                     .lineLimit(1)
                             } else {
@@ -394,8 +390,7 @@ struct EventListView: View {
 
                     VStack(alignment: .leading, spacing: 2) {
                         Text(event.title)
-                            .font(.callout)
-                            .fontWeight(.medium)
+                            .font(.callout.weight(.medium))
                             .foregroundColor(.white)
                             .lineLimit(showFullEventTitles ? nil : 2)
 
@@ -410,8 +405,7 @@ struct EventListView: View {
                     VStack(alignment: .trailing, spacing: 4) {
                         if event.isAllDay {
                             Text("All-day")
-                                .font(.caption)
-                                .fontWeight(.medium)
+                                .font(.caption.weight(.medium))
                                 .foregroundColor(.white)
                                 .lineLimit(1)
                         } else {

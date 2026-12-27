@@ -60,8 +60,7 @@ struct InlineHUD: View {
                 .symbolVariant(.fill)
                 
                 Text(Type2Name(type))
-                    .font(.subheadline)
-                    .fontWeight(.medium)
+                    .font(.subheadline.weight(.medium))
                     .lineLimit(1)
                     .allowsTightening(true)
                     .id(Type2Name(type))
@@ -93,16 +92,14 @@ struct InlineHUD: View {
                         })
                         if (type == .volume && value.isZero) {
                             Text("muted")
-                                .font(.caption)
-                                .fontWeight(.medium)
+                                .font(.caption.weight(.medium))
                                 .foregroundStyle(.gray)
                                 .lineLimit(1)
                                 .allowsTightening(true)
                                 .multilineTextAlignment(.trailing)
                         } else if Defaults[.showClosedNotchHUDPercentage] {
                             Text("\(Int(value * 100))%")
-                                .font(.caption)
-                                .fontWeight(.medium)
+                                .font(.caption.weight(.medium))
                                 .foregroundStyle(.gray)
                                 .lineLimit(1)
                                 .allowsTightening(true)

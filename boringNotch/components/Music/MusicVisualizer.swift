@@ -44,10 +44,10 @@ class AudioSpectrum: NSView {
             barLayer.backgroundColor = NSColor.white.cgColor
             barLayer.allowsGroupOpacity = false
             barLayer.masksToBounds = true
-            let path = NSBezierPath(roundedRect: CGRect(x: 0, y: 0, width: barWidth, height: totalHeight),
-                                    xRadius: barWidth / 2,
-                                    yRadius: barWidth / 2)
-            barLayer.path = path.cgPath
+            barLayer.path = CGPath(roundedRect: CGRect(x: 0, y: 0, width: barWidth, height: totalHeight),
+                                   cornerWidth: barWidth / 2,
+                                   cornerHeight: barWidth / 2,
+                                   transform: nil)
             barLayers.append(barLayer)
             barScales.append(0.35)
             layer?.addSublayer(barLayer)
