@@ -233,7 +233,7 @@ struct BoringBatteryView: View {
                 }
             }
         }
-        .onChange(of: showPopupMenu) {
+        .onChange(of: showPopupMenu) { _ in
             vm.isBatteryPopoverActive = showPopupMenu
         }
         .onDisappear {
@@ -246,14 +246,15 @@ struct BoringBatteryView: View {
         if isHoveringButton || isHoveringPopover { return }
         hideTask?.cancel()
         hideTask = Task {
-            try? await Task.sleep(for: .milliseconds(350))
+            try? await Task.sleep(nanoseconds: 350_000_000)
             guard !Task.isCancelled else { return }
             await MainActor.run { withAnimation { showPopupMenu = false } }
         }
     }
 }
 
-#Preview {
+struct BoringBattery_Previews: PreviewProvider {
+    static var previews: some View {
     BoringBatteryView(
         batteryWidth: 30,
         isCharging: false,
@@ -264,4 +265,5 @@ struct BoringBatteryView: View {
         timeToFullCharge: 10,
         isForNotification: false
     ).frame(width: 200, height: 200)
+}
 }

@@ -36,8 +36,20 @@ class BoringNotchWindow: NSPanel {
         ]
         
         isReleasedWhenClosed = false
-        level = .mainMenu + 3
+        // NSPanel fallback level (SkyLight private API is unverified on
+        // Monterey): above the status bar, joins every Space, never
+        // activates. The pill floats below the menu bar, so it no longer
+        // needs to sit above the menu bar itself.
+        level = .statusBar + 1
         hasShadow = false
+        appearance = NSAppearance(named: .darkAqua)
+    }
+
+    override func setFrameOrigin(_ point: NSPoint) {
+        // Detach from the top edge: float below the menu bar (see
+        // floatingIslandOrigin in sizing/matters.swift). Callers compute
+        // the origin from the screen frame, so repeated calls don't drift.
+        super.setFrameOrigin(floatingIslandOrigin(point, windowSize: frame.size))
     }
     
     override var canBecomeKey: Bool {

@@ -66,6 +66,10 @@ final class ImageProcessingService {
             throw ImageProcessingError.invalidImage
         }
         
+        // Foreground instance-mask request is macOS 14+; no Monterey equivalent
+        guard #available(macOS 14.0, *) else {
+            throw ImageProcessingError.backgroundRemovalFailed
+        }
         let request = VNGenerateForegroundInstanceMaskRequest()
         let handler = VNImageRequestHandler(cgImage: cgImage)
         

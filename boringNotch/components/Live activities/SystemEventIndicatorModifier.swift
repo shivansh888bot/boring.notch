@@ -29,30 +29,34 @@ struct SystemEventIndicatorModifier: View {
                 case .volume:
                     if icon.isEmpty {
                         Image(systemName: SpeakerSymbol(value))
-                            .contentTransition(.interpolate)
+                            .id(SpeakerSymbol(value))
+                            .transition(.opacity)
                             .symbolVariant(value > 0 ? .none : .slash)
                             .frame(width: 20, height: 15, alignment: .leading)
                     } else {
                         Image(systemName: icon)
-                            .contentTransition(.interpolate)
+                            .id(icon)
+                            .transition(.opacity)
                             .opacity(value.isZero ? 0.6 : 1)
                             .scaleEffect(value.isZero ? 0.85 : 1)
                             .frame(width: 20, height: 15, alignment: .leading)
                     }
                 case .brightness:
                     Image(systemName: "sun.max.fill")
-                        .contentTransition(.symbolEffect)
+                        .transition(.opacity)
                         .frame(width: 20, height: 15)
                         .foregroundStyle(.white)
                 case .backlight:
                     Image(systemName: value > 0.5 ? "light.max" : "light.min")
-                        .contentTransition(.interpolate)
+                        .id(value > 0.5 ? "light.max" : "light.min")
+                        .transition(.opacity)
                         .frame(width: 20, height: 15)
                         .foregroundStyle(.white)
                 case .mic:
                     Image(systemName: "mic")
                         .symbolVariant(value > 0 ? .none : .slash)
-                        .contentTransition(.interpolate)
+                        .id(value > 0)
+                        .transition(.opacity)
                         .frame(width: 20, height: 15)
                         .foregroundStyle(.white)
                 default:
@@ -133,13 +137,13 @@ struct DraggableProgressBar: View {
                 .gesture(
                     DragGesture(minimumDistance: 0)
                         .onChanged { gesture in
-                            withAnimation(.smooth(duration: 0.3)) {
+                            withAnimation(.spring(response: 0.3, dampingFraction: 1.0)) {
                                 isDragging = true
                                 updateValue(gesture: gesture, in: geo)
                             }
                         }
                         .onEnded { _ in
-                            withAnimation(.smooth(duration: 0.3)) {
+                            withAnimation(.spring(response: 0.3, dampingFraction: 1.0)) {
                                 isDragging = false
                             }
                         }

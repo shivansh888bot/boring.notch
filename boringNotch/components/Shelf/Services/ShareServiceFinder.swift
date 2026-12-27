@@ -37,7 +37,7 @@ class ShareServiceFinder: NSObject, NSSharingServicePickerDelegate {
 
             // Timeout task
             Task { @MainActor in
-                try? await Task.sleep(for: .seconds(timeout))
+                try? await Task.sleep(nanoseconds: UInt64(max(0, timeout) * 1_000_000_000))
                 guard !didResume else { return }
                 didResume = true
                 print("Warning: timed out waiting for sharing services")

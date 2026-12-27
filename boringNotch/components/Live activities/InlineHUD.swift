@@ -23,29 +23,34 @@ struct InlineHUD: View {
                         case .volume:
                             if icon.isEmpty {
                                 Image(systemName: SpeakerSymbol(value))
-                                    .contentTransition(.interpolate)
+                                    .id(SpeakerSymbol(value))
+                                    .transition(.opacity)
                                     .symbolVariant(value > 0 ? .none : .slash)
                                     .frame(width: 20, height: 15, alignment: .leading)
                             } else {
                                 Image(systemName: icon)
-                                    .contentTransition(.interpolate)
+                                    .id(icon)
+                                    .transition(.opacity)
                                     .opacity(value.isZero ? 0.6 : 1)
                                     .scaleEffect(value.isZero ? 0.85 : 1)
                                     .frame(width: 20, height: 15, alignment: .leading)
                             }
                         case .brightness:
                             Image(systemName: BrightnessSymbol(value))
-                                .contentTransition(.interpolate)
+                                .id(BrightnessSymbol(value))
+                                .transition(.opacity)
                                 .frame(width: 20, height: 15, alignment: .center)
                         case .backlight:
                             Image(systemName: value > 0.5 ? "light.max" : "light.min")
-                                .contentTransition(.interpolate)
+                                .id(value > 0.5 ? "light.max" : "light.min")
+                                .transition(.opacity)
                                 .frame(width: 20, height: 15, alignment: .center)
                         case .mic:
                             Image(systemName: "mic")
                                 .symbolRenderingMode(.hierarchical)
                                 .symbolVariant(value > 0 ? .none : .slash)
-                                .contentTransition(.interpolate)
+                                .id(value > 0)
+                                .transition(.opacity)
                                 .frame(width: 20, height: 15, alignment: .center)
                         default:
                             EmptyView()
@@ -59,7 +64,8 @@ struct InlineHUD: View {
                     .fontWeight(.medium)
                     .lineLimit(1)
                     .allowsTightening(true)
-                    .contentTransition(.numericText())
+                    .id(Type2Name(type))
+                    .transition(.opacity)
             }
             .frame(width: 100 - (hoverAnimation ? 0 : 12) + gestureProgress / 2, height: vm.notchSize.height - (hoverAnimation ? 0 : 12), alignment: .leading)
             
@@ -75,7 +81,7 @@ struct InlineHUD: View {
                         .allowsTightening(true)
                         .multilineTextAlignment(.trailing)
                         .frame(maxWidth: .infinity, alignment: .trailing)
-                        .contentTransition(.interpolate)
+                        .transition(.opacity)
                 } else {
                         HStack {
                         DraggableProgressBar(value: $value, onChange: { v in
@@ -153,10 +159,12 @@ struct InlineHUD: View {
     }
 }
 
-#Preview {
+struct InlineHUD_Previews: PreviewProvider {
+    static var previews: some View {
     InlineHUD(type: .constant(.brightness), value: .constant(0.4), icon: .constant(""), hoverAnimation: .constant(false), gestureProgress: .constant(0))
         .padding(.horizontal, 8)
         .background(Color.black)
         .padding()
         .environmentObject(BoringViewModel())
+}
 }

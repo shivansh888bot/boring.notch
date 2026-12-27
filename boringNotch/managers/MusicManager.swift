@@ -184,7 +184,7 @@ class MusicManager: ObservableObject {
         // Check for playback state changes (playing/paused)
         if state.isPlaying != self.isPlaying {
             NSLog("Playback state changed: \(state.isPlaying ? "Playing" : "Paused")")
-            withAnimation(.smooth) {
+            withAnimation(.spring(response: 0.5, dampingFraction: 1.0)) {
                 self.isPlaying = state.isPlaying
                 self.updateIdleState(state: state.isPlaying)
             }
@@ -330,7 +330,7 @@ class MusicManager: ObservableObject {
 
         Task { @MainActor in
             await controller.setFavorite(favorite)
-            try? await Task.sleep(for: .milliseconds(150))
+            try? await Task.sleep(nanoseconds: 150_000_000)
             await controller.updatePlaybackInfo()
         }
     }
@@ -543,7 +543,7 @@ class MusicManager: ObservableObject {
             debounceIdleTask?.cancel()
             debounceIdleTask = Task { [weak self] in
                 guard let self = self else { return }
-                try? await Task.sleep(for: .seconds(Defaults[.waitInterval]))
+                try? await Task.sleep(nanoseconds: UInt64(max(0, Defaults[.waitInterval]) * 1_000_000_000))
                 withAnimation {
                     self.isPlayerIdle = !self.isPlaying
                 }
@@ -555,7 +555,7 @@ class MusicManager: ObservableObject {
 
     func updateAlbumArt(newAlbumArt: NSImage) {
         workItem?.cancel()
-        withAnimation(.smooth) {
+        withAnimation(.spring(response: 0.5, dampingFraction: 1.0)) {
             self.albumArt = newAlbumArt
             if Defaults[.coloredSpectrogram] {
                 self.calculateAverageColor()
@@ -575,7 +575,7 @@ class MusicManager: ObservableObject {
     func calculateAverageColor() {
         albumArt.averageColor { [weak self] color in
             DispatchQueue.main.async {
-                withAnimation(.smooth) {
+                withAnimation(.spring(response: 0.5, dampingFraction: 1.0)) {
                     self?.avgColor = color ?? .white
                 }
             }

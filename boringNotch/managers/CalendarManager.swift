@@ -76,7 +76,7 @@ class CalendarManager: ObservableObject {
                 self.calendarAuthorizationStatus = .notDetermined
                 return
             }
-            self.calendarAuthorizationStatus = granted ? .fullAccess : .denied
+            self.calendarAuthorizationStatus = granted ? .authorized : .denied
             if granted {
                 await reloadCalendarAndReminderLists()
                 events = await calendarService.events(
@@ -86,15 +86,13 @@ class CalendarManager: ObservableObject {
             }
         case .restricted, .denied:
             NSLog("Calendar access denied or restricted")
-        case .fullAccess:
+        case .authorized:
             NSLog("Full access")
             await reloadCalendarAndReminderLists()
             events = await calendarService.events(
                 from: currentWeekStartDate,
                 to: Calendar.current.date(byAdding: .day, value: 1, to: currentWeekStartDate)!,
                 calendars: selectedCalendars.map { $0.id })
-        case .writeOnly:
-            NSLog("Write only")
         @unknown default:
             print("Unknown authorization status")
         }
@@ -113,17 +111,15 @@ class CalendarManager: ObservableObject {
                 self.reminderAuthorizationStatus = .notDetermined
                 return
             }
-            self.reminderAuthorizationStatus = granted ? .fullAccess : .denied
+            self.reminderAuthorizationStatus = granted ? .authorized : .denied
             if granted {
                 await reloadCalendarAndReminderLists()
             }
         case .restricted, .denied:
             NSLog("Reminder access denied or restricted")
-        case .fullAccess:
+        case .authorized:
             NSLog("Full access")
             await reloadCalendarAndReminderLists()
-        case .writeOnly:
-            NSLog("Write only")
         @unknown default:
             print("Unknown authorization status")
         }

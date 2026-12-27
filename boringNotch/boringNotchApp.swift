@@ -9,48 +9,42 @@ import AVFoundation
 import Combine
 import Defaults
 import KeyboardShortcuts
+import LaunchAtLogin
 import Sparkle
 import SwiftUI
 
 @main
 struct DynamicNotchApp: App {
     @NSApplicationDelegateAdaptor(AppDelegate.self) var appDelegate
-    @Default(.menubarIcon) var showMenuBarIcon
-    @Environment(\.openWindow) var openWindow
 
     let updaterController: SPUStandardUpdaterController
 
     init() {
+        // Classic LaunchAtLogin (macOS 10.13+; SMAppService on 13+,
+        // SMLoginItemSetEnabled + bundled helper on Monterey).
+        LaunchAtLogin.migrateIfNeeded()
+
         updaterController = SPUStandardUpdaterController(
-            startingUpdater: true, updaterDelegate: nil, userDriverDelegate: nil)
+            startingUpdater: false, updaterDelegate: nil, userDriverDelegate: nil)
 
         // Initialize the settings window controller with the updater controller
         SettingsWindowController.shared.setUpdaterController(updaterController)
     }
 
+    // Monterey fallback: MenuBarExtra and @Environment(\.openWindow) are
+    // macOS 13+. The menu-bar item is an NSStatusItem owned by AppDelegate
+    // (see setupStatusItem); this empty Settings scene only satisfies the
+    // SwiftUI App lifecycle. The real settings UI is SettingsWindowController.
     var body: some Scene {
-        MenuBarExtra("boring.notch", systemImage: "sparkle", isInserted: $showMenuBarIcon) {
-            Button("Settings") {
-                DispatchQueue.main.async {
-                    SettingsWindowController.shared.showWindow()
-                }
-            }
-            .keyboardShortcut(KeyEquivalent(","), modifiers: .command)
-            CheckForUpdatesView(updater: updaterController.updater)
-            Divider()
-            Button("Restart Boring Notch") {
-                ApplicationRelauncher.restart()
-            }
-            Button("Quit", role: .destructive) {
-                NSApplication.shared.terminate(self)
-            }
-            .keyboardShortcut(KeyEquivalent("Q"), modifiers: .command)
+        Settings {
+            EmptyView()
         }
     }
 }
 
 class AppDelegate: NSObject, NSApplicationDelegate {
     var statusItem: NSStatusItem?
+    private var menuBarIconCancellable: AnyCancellable?
     var windows: [String: NSWindow] = [:] // UUID -> NSWindow
     var viewModels: [String: BoringViewModel] = [:] // UUID -> BoringViewModel
     var window: NSWindow?
@@ -127,7 +121,7 @@ class AppDelegate: NSObject, NSApplicationDelegate {
     private func disableSkyLightOnAllWindows() {
         // Delay disabling SkyLight to avoid flicker during unlock transition
         Task {
-            try? await Task.sleep(for: .milliseconds(150))
+            try? await Task.sleep(nanoseconds: 150_000_000)
             await MainActor.run {
                 if Defaults[.showOnAllDisplays] {
                     self.windows.values.forEach { window in
@@ -199,10 +193,12 @@ class AppDelegate: NSObject, NSApplicationDelegate {
         let notchHeight = openNotchSize.height
         let notchWidth = openNotchSize.width
         
-        // Create notch region at the top-center of the screen where an open notch would occupy
+        // Dynamic Island Air: pill floats below the menu bar; shift the
+        // drag-to-open region down to match (menuBar + floatingTopOffset).
+        let islandDrop = menuBarHeight(on: screen) + floatingTopOffset
         let notchRegion = CGRect(
             x: screenFrame.midX - notchWidth / 2,
-            y: screenFrame.maxY - notchHeight,
+            y: screenFrame.maxY - islandDrop - notchHeight,
             width: notchWidth,
             height: notchHeight
         )
@@ -280,6 +276,7 @@ class AppDelegate: NSObject, NSApplicationDelegate {
     }
 
     func applicationDidFinishLaunching(_ notification: Notification) {
+        setupStatusItem()
 
         NotificationCenter.default.addObserver(
             self,
@@ -395,7 +392,7 @@ class AppDelegate: NSObject, NSApplicationDelegate {
 
                     let task = Task { [weak viewModel] in
                         do {
-                            try await Task.sleep(for: .seconds(3))
+                            try await Task.sleep(nanoseconds: 3_000_000_000)
                             await MainActor.run {
                                 viewModel?.close()
                             }
@@ -436,6 +433,68 @@ class AppDelegate: NSObject, NSApplicationDelegate {
         }
 
         previousScreens = NSScreen.screens
+    }
+
+    // MARK: - Menu bar item (Monterey replacement for MenuBarExtra)
+
+    private func setupStatusItem() {
+        let item = NSStatusBar.system.statusItem(withLength: NSStatusItem.squareLength)
+        if let button = item.button {
+            button.image = NSImage(
+                systemSymbolName: "sparkle", accessibilityDescription: "Dynamic Island Air")
+            button.image?.isTemplate = true
+        }
+
+        let menu = NSMenu()
+        let settingsItem = NSMenuItem(
+            title: "Settings", action: #selector(openSettingsFromMenu), keyEquivalent: ",")
+        settingsItem.keyEquivalentModifierMask = .command
+        settingsItem.target = self
+        menu.addItem(settingsItem)
+
+        let updatesItem = NSMenuItem(
+            title: "Check for Updates\u{2026}",
+            action: #selector(checkForUpdatesFromMenu), keyEquivalent: "")
+        updatesItem.target = self
+        updatesItem.isEnabled = false // no fork appcast yet
+        menu.addItem(updatesItem)
+
+        menu.addItem(.separator())
+
+        let restartItem = NSMenuItem(
+            title: "Restart Dynamic Island Air",
+            action: #selector(restartFromMenu), keyEquivalent: "")
+        restartItem.target = self
+        menu.addItem(restartItem)
+
+        let quitItem = NSMenuItem(
+            title: "Quit", action: #selector(quitAction), keyEquivalent: "q")
+        quitItem.keyEquivalentModifierMask = .command
+        quitItem.target = self
+        menu.addItem(quitItem)
+
+        item.menu = menu
+        item.isVisible = Defaults[.menubarIcon]
+        statusItem = item
+
+        menuBarIconCancellable = Defaults.publisher(.menubarIcon)
+            .sink { [weak self] change in
+                self?.statusItem?.isVisible = change.newValue
+            }
+    }
+
+    @objc private func openSettingsFromMenu() {
+        DispatchQueue.main.async {
+            SettingsWindowController.shared.showWindow()
+        }
+    }
+
+    @objc private func checkForUpdatesFromMenu() {
+        SettingsWindowController.shared.updater?.checkForUpdates()
+    }
+
+    @objc private func restartFromMenu() {
+        ApplicationRelauncher.restart()
     }
 
     func playWelcomeSound() {

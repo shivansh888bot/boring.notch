@@ -21,7 +21,7 @@ struct EditPanelView: View {
                 } label: {
                     Label("Close", systemImage: "xmark")
                 }
-                .controlSize(.extraLarge)
+                .controlSize(.large)
                 .buttonStyle(AccessoryBarButtonStyle())
             }
             .padding()
@@ -30,8 +30,10 @@ struct EditPanelView: View {
     }
 }
 
-#Preview {
-    EditPanelView()
+struct EditPanelView_Previews: PreviewProvider {
+    static var previews: some View {
+        EditPanelView()
+    }
 }
 
 struct VisualEffectView: NSViewRepresentable {

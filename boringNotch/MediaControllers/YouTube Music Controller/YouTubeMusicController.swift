@@ -36,7 +36,7 @@ final class YouTubeMusicController: MediaControllerProtocol {
             } else if !favorite && playbackState.isFavorite {
                 _ = try await httpClient.toggleLike(token: token)
             }
-            try? await Task.sleep(for: .milliseconds(150))
+            try? await Task.sleep(nanoseconds: 150_000_000)
             await updatePlaybackInfo()
         } catch {
             print("[YouTubeMusicController] Failed to set favorite: \(error)")
@@ -309,7 +309,7 @@ final class YouTubeMusicController: MediaControllerProtocol {
     }
     
     private func scheduleReconnect() async {
-        try? await Task.sleep(for: .seconds(reconnectDelay))
+        try? await Task.sleep(nanoseconds: UInt64(max(0, reconnectDelay) * 1_000_000_000))
         reconnectDelay = min(reconnectDelay * 2, configuration.reconnectDelay.upperBound)
         
         if isActive() {
@@ -380,7 +380,7 @@ final class YouTubeMusicController: MediaControllerProtocol {
                 }
                 playbackState.repeatMode = nextMode
             } else if refresh && webSocketClient == nil {
-                try? await Task.sleep(for: .milliseconds(100))
+                try? await Task.sleep(nanoseconds: 100_000_000)
                 await updatePlaybackInfo()
             }
         } catch YouTubeMusicError.authenticationRequired {

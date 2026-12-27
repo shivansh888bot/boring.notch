@@ -13,6 +13,9 @@ import Sparkle
 class SettingsWindowController: NSWindowController {
     static let shared = SettingsWindowController()
     private var updaterController: SPUStandardUpdaterController?
+
+    /// Exposed for the menu-bar "Check for Updates" item (Monterey NSStatusItem menu).
+    var updater: SPUUpdater? { updaterController?.updater }
     
     private init() {
         let window = NSWindow(
@@ -40,7 +43,7 @@ class SettingsWindowController: NSWindowController {
     private func setupWindow() {
         guard let window = window else { return }
         
-        window.title = "Boring Notch Settings"
+        window.title = "Dynamic Island Air Settings"
         window.titlebarAppearsTransparent = false
         window.titleVisibility = .visible
         window.toolbarStyle = .unified

@@ -11,10 +11,9 @@
 	<true/>
 	<key>SUEnableInstallerLauncherService</key>
 	<true/>
-	<key>SUFeedURL</key>
-	<string>https://TheBoredTeam.github.io/boring.notch/appcast.xml</string>
-	<key>SUPublicEDKey</key>
-	<string>B1Y47t8C/v8ImurYA+9arEsuCrpxwJSviekiflMElbI=</string>
+	<!-- SUFeedURL/SUPublicEDKey removed in the Dynamic Island Air fork: the upstream
+	     Boring Notch appcast would offer macOS 14+ builds that cannot run on Monterey.
+	     Re-add with the fork's own appcast + EdDSA key if Sparkle updates are wanted. -->
 	<key>UTImportedTypeDeclarations</key>
 	<array>
 		<dict/>

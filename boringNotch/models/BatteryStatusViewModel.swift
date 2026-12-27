@@ -122,7 +122,7 @@ class BatteryStatusViewModel: ObservableObject {
     /// - Parameter delay: The delay before notifying the change, default is 0.0
     private func notifyImportanChangeStatus(delay: Double = 0.0) {
         Task {
-            try? await Task.sleep(for: .seconds(delay))
+            try? await Task.sleep(nanoseconds: UInt64(max(0, delay) * 1_000_000_000))
             self.coordinator.toggleExpandingView(status: true, type: .battery)
         }
     }

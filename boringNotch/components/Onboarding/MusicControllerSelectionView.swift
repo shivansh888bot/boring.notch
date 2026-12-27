@@ -51,8 +51,7 @@ struct MusicControllerSelectionView: View {
                 }
                 .padding()
             }
-            //Disable scroll if there are 4 or fewer to avoid unnecessary scroll behavior
-            .scrollDisabled(availableMediaControllers.count <= 4)
+            // Monterey has no scroll-disable modifier; with 4 or fewer controllers the content fits, so there is no scroll range
 
 //            Spacer()
 
@@ -134,7 +133,9 @@ extension MediaControllerType {
     }
 }
 
-#Preview {
+struct MusicControllerSelectionView_Previews: PreviewProvider {
+    static var previews: some View {
     MusicControllerSelectionView(onContinue: {})
         .frame(width: 400, height: 600)
+}
 }

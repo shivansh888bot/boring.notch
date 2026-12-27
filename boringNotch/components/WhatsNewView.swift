@@ -30,6 +30,8 @@ struct WhatsNewView: View {
     }
 }
 
-#Preview {
+struct WhatsNewView_Previews: PreviewProvider {
+    static var previews: some View {
     WhatsNewView(isPresented: .constant(true))
+}
 }

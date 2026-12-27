@@ -19,6 +19,8 @@ struct LottieAnimationContainer: View {
     }
 }
 
-#Preview {
+struct LottieAnimationView_Previews: PreviewProvider {
+    static var previews: some View {
     LottieAnimationContainer()
+}
 }

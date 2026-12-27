@@ -31,7 +31,10 @@ struct CameraPreviewView: View {
                     ZStack {
                         RoundedRectangle(cornerRadius: Defaults[.mirrorShape] == .rectangle ? !Defaults[.cornerRadiusScaling] ? MusicPlayerImageSizes.cornerRadiusInset.closed : 12 : 100)
                             .fill(Color(red: 20/255, green: 20/255, blue: 20/255))
-                            .strokeBorder(.white.opacity(0.04), lineWidth: 1)
+                            .overlay(
+                                RoundedRectangle(cornerRadius: Defaults[.mirrorShape] == .rectangle ? !Defaults[.cornerRadiusScaling] ? MusicPlayerImageSizes.cornerRadiusInset.closed : 12 : 100)
+                                    .strokeBorder(.white.opacity(0.04), lineWidth: 1)
+                            )
                             .frame(width: geometry.size.width, height: geometry.size.width)
                         VStack(spacing: 8) {
                             Image(systemName: webcamManager.authorizationStatus == .denied ? "exclamationmark.triangle" : "web.camera")
@@ -113,6 +116,8 @@ struct CameraPreviewLayerView: NSViewRepresentable {
     }
 }
 
-#Preview {
+struct WebcamView_Previews: PreviewProvider {
+    static var previews: some View {
     CameraPreviewView(webcamManager: .shared)
+}
 }

@@ -51,7 +51,7 @@ final class NowPlayingController: ObservableObject, MediaControllerProtocol {
         }
         
         // Update the favorite state locally and fetch updated info
-        try? await Task.sleep(for: .milliseconds(150))
+        try? await Task.sleep(nanoseconds: 150_000_000)
         await updatePlaybackInfo()
     }
 
@@ -68,6 +68,10 @@ final class NowPlayingController: ObservableObject, MediaControllerProtocol {
     private var process: Process?
     private var pipeHandler: JSONLinesPipeHandler?
     private var streamTask: Task<Void, Never>?
+    // Dynamic Island Air: direct MediaRemote path for macOS < 15 (Monterey),
+    // where the bundled mediaremote-adapter binaries (minos 15.0) cannot load.
+    private var directPollTimer: Timer?
+    private var directObservers: [NSObjectProtocol] = []
 
     // MARK: - Initialization
     init?() {
@@ -101,6 +105,10 @@ final class NowPlayingController: ObservableObject, MediaControllerProtocol {
 
     deinit {
         streamTask?.cancel()
+        directPollTimer?.invalidate()
+        for observer in directObservers {
+            NotificationCenter.default.removeObserver(observer)
+        }
         
         if let pipeHandler = self.pipeHandler {
             Task { await pipeHandler.close()
@@ -188,6 +196,10 @@ final class NowPlayingController: ObservableObject, MediaControllerProtocol {
     
     // MARK: - Setup Methods
     private func setupNowPlayingObserver() async {
+        if #unavailable(macOS 15) {
+            setupDirectMediaRemoteObserver()
+            return
+        }
         let process = Process()
         guard
             let scriptURL = Bundle.main.url(forResource: "mediaremote-adapter", withExtension: "pl"),
@@ -213,6 +225,74 @@ final class NowPlayingController: ObservableObject, MediaControllerProtocol {
             }
         } catch {
             assertionFailure("Failed to launch mediaremote-adapter.pl: \(error)")
+        }
+    }
+
+
+    // MARK: - Direct MediaRemote (macOS < 15, incl. Monterey)
+    private func setupDirectMediaRemoteObserver() {
+        if let registerPointer = CFBundleGetFunctionPointerForName(
+            mediaRemoteBundle, "MRMediaRemoteRegisterForNowPlayingNotifications" as CFString)
+        {
+            let register: @convention(c) (DispatchQueue) -> Void = unsafeBitCast(
+                registerPointer, to: (@convention(c) (DispatchQueue) -> Void).self)
+            register(DispatchQueue.main)
+        }
+        let names = [
+            "kMRMediaRemoteNowPlayingInfoDidChangeNotification",
+            "kMRMediaRemoteNowPlayingApplicationDidChangeNotification",
+            "kMRMediaRemoteNowPlayingApplicationIsPlayingDidChangeNotification",
+        ]
+        for name in names {
+            let observer = NotificationCenter.default.addObserver(
+                forName: Notification.Name(name), object: nil, queue: .main
+            ) { [weak self] _ in
+                self?.refreshDirectNowPlayingInfo()
+            }
+            directObservers.append(observer)
+        }
+        // 1s poll while playing (progress); idle checks every 5s keep CPU ~0.
+        directPollTimer = Timer.scheduledTimer(withTimeInterval: 1.0, repeats: true) {
+            [weak self] _ in
+            guard let self else { return }
+            if self.playbackState.isPlaying || self.playbackState.title.isEmpty {
+                self.refreshDirectNowPlayingInfo()
+            }
+        }
+        refreshDirectNowPlayingInfo()
+    }
+
+    private func refreshDirectNowPlayingInfo() {
+        guard let pointer = CFBundleGetFunctionPointerForName(
+            mediaRemoteBundle, "MRMediaRemoteGetNowPlayingInfo" as CFString)
+        else { return }
+        let getInfo: @convention(c) (DispatchQueue, @escaping ([String: Any]?) -> Void) -> Void =
+            unsafeBitCast(
+                pointer,
+                to: (@convention(c) (DispatchQueue, @escaping ([String: Any]?) -> Void) -> Void)
+                    .self)
+        getInfo(DispatchQueue.main) { [weak self] info in
+            guard let self, let info else { return }
+            var state = PlaybackState(bundleIdentifier: self.playbackState.bundleIdentifier)
+            state.title = info["kMRMediaRemoteNowPlayingInfoTitle"] as? String ?? ""
+            state.artist = info["kMRMediaRemoteNowPlayingInfoArtist"] as? String ?? ""
+            state.album = info["kMRMediaRemoteNowPlayingInfoAlbum"] as? String ?? ""
+            state.duration =
+                (info["kMRMediaRemoteNowPlayingInfoDuration"] as? NSNumber)?.doubleValue ?? 0
+            state.currentTime =
+                (info["kMRMediaRemoteNowPlayingInfoElapsedTime"] as? NSNumber)?.doubleValue ?? 0
+            state.playbackRate =
+                (info["kMRMediaRemoteNowPlayingInfoPlaybackRate"] as? NSNumber)?.doubleValue ?? 0
+            state.isPlaying = state.playbackRate > 0
+            state.artwork = info["kMRMediaRemoteNowPlayingInfoArtworkData"] as? Data
+            if let bundleID = info["kMRMediaRemoteNowPlayingInfoBundleID"] as? String,
+                !bundleID.isEmpty
+            {
+                state.bundleIdentifier = bundleID
+            }
+            state.volume = self.playbackState.volume
+            state.lastUpdated = Date()
+            self.playbackState = state
         }
     }
 

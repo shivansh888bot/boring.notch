@@ -17,8 +17,9 @@ public class BoringAnimations {
     }
     
     var animation: Animation {
-        if #available(macOS 14.0, *), notchStyle == .notch {
-            Animation.spring(.bouncy(duration: 0.4))
+        if notchStyle == .notch {
+            // Monterey equivalent of the macOS 14 bouncy preset (0.4s)
+            Animation.spring(response: 0.4, dampingFraction: 0.7)
         } else {
             Animation.timingCurve(0.16, 1, 0.3, 1, duration: 0.7)
         }

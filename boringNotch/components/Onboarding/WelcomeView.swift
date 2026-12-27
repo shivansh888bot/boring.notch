@@ -43,7 +43,7 @@ struct WelcomeView: View {
                             .background(
                                 Capsule()
                                     .fill(LinearGradient(colors: [.white.opacity(0.7), .white.opacity(0.3)], startPoint: .topLeading, endPoint: .bottomTrailing))
-                                    .strokeBorder(LinearGradient(stops: [.init(color: .white.opacity(0.7), location: 0.3), .init(color: .clear, location: 0.6)], startPoint: .topLeading, endPoint: .bottomTrailing))
+                                    .overlay(Capsule().strokeBorder(LinearGradient(stops: [.init(color: .white.opacity(0.7), location: 0.3), .init(color: .clear, location: 0.6)], startPoint: .topLeading, endPoint: .bottomTrailing)))
                                     .blendMode(.overlay)
                             )
                             .padding(.bottom, 30)
@@ -80,6 +80,8 @@ struct WelcomeView: View {
     }
 }
 
-#Preview {
+struct WelcomeView_Previews: PreviewProvider {
+    static var previews: some View {
     WelcomeView()
+}
 }

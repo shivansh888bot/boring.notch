@@ -112,6 +112,8 @@ struct BoringHeader: View {
     }
 }
 
-#Preview {
+struct BoringHeader_Previews: PreviewProvider {
+    static var previews: some View {
     BoringHeader().environmentObject(BoringViewModel())
+}
 }

@@ -23,8 +23,10 @@ struct TabButton: View {
     }
 }
 
-#Preview {
+struct TabButton_Previews: PreviewProvider {
+    static var previews: some View {
     TabButton(label: "Home", icon: "tray.fill", selected: true) {
         print("Tapped")
     }
+}
 }

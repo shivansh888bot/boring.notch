@@ -111,7 +111,7 @@ struct HelloAnimation: View {
         )
         .task {
             // Wait for the "opening" animation (notch expansion) to complete before starting the snake
-            try? await Task.sleep(for: .seconds(0.6))
+            try? await Task.sleep(nanoseconds: 600_000_000)
             
             withAnimation(
                 .easeInOut(duration: 4.0)
@@ -120,7 +120,7 @@ struct HelloAnimation: View {
             }
             
             // Wait for the animation to complete
-            try? await Task.sleep(for: .seconds(4.0))
+            try? await Task.sleep(nanoseconds: 4_000_000_000)
             
             onFinish()
         }
@@ -152,7 +152,9 @@ extension View where Self: Shape {
     }
 }
 
-#Preview {
+struct HelloAnimation_Previews: PreviewProvider {
+    static var previews: some View {
     HelloAnimation(onFinish: {})
         .frame(width: 300, height: 100)
+}
 }

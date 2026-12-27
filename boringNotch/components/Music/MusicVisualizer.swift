@@ -118,8 +118,10 @@ struct AudioSpectrumView: NSViewRepresentable {
     }
 }
 
-#Preview {
+struct MusicVisualizer_Previews: PreviewProvider {
+    static var previews: some View {
     AudioSpectrumView(isPlaying: .constant(true))
         .frame(width: 16, height: 20)
         .padding()
+}
 }

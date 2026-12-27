@@ -98,6 +98,8 @@ struct BoringExtrasMenu : View {
 }
 
 
-#Preview {
+struct BoringExtrasMenu_Previews: PreviewProvider {
+    static var previews: some View {
     BoringExtrasMenu(vm: .init())
+}
 }

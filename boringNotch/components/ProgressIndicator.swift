@@ -57,7 +57,9 @@ struct ProgressIndicator: View {
     }
 }
 
-#Preview {
+struct ProgressIndicator_Previews: PreviewProvider {
+    static var previews: some View {
     ProgressIndicator(type: .circle, progress: 0.8, color: Color.blue).padding()
         .frame(width: 200, height: 200)
+}
 }

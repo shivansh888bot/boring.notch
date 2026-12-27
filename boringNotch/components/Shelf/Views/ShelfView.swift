@@ -26,7 +26,7 @@ struct ShelfView: View {
                 }
         }
         // Bind Quick Look to shelf selection
-        .onChange(of: selection.selectedIDs) {
+        .onChange(of: selection.selectedIDs) { _ in
             updateQuickLookSelection()
         }
         .quickLookPresenter(using: quickLookService)
@@ -62,7 +62,7 @@ struct ShelfView: View {
         RoundedRectangle(cornerRadius: 16)
             .stroke(
                 vm.dragDetectorTargeting
-                    ? Color.accentColor.opacity(0.9)
+                    ? Color.effectiveAccent.opacity(0.9)
                     : Color.white.opacity(0.1),
                 style: StrokeStyle(lineWidth: 3, lineCap: .round, dash: [10])
             )
@@ -93,7 +93,7 @@ struct ShelfView: View {
                         .fontWeight(.medium)
                 }
             } else {
-                ScrollView(.horizontal) {
+                ScrollView(.horizontal, showsIndicators: false) {
                     HStack(spacing: spacing) {
                         ForEach(tvm.items) { item in
                             ShelfItemView(item: item)
@@ -102,7 +102,6 @@ struct ShelfView: View {
                     }
                 }
                 .padding(-spacing)
-                .scrollIndicators(.never)
                 .onDrop(of: [.fileURL, .url, .utf8PlainText, .plainText, .data], isTargeted: $vm.dragDetectorTargeting) { providers in
                     handleDrop(providers: providers)
                 }

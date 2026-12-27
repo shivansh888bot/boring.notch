@@ -95,7 +95,7 @@ class BoringViewModel: NSObject, ObservableObject {
             .removeDuplicates()
             .receive(on: RunLoop.main)
             .sink { [weak self] shouldHide in
-                withAnimation(.smooth) {
+                withAnimation(.spring(response: 0.5, dampingFraction: 1.0)) {
                     self?.hideOnClosed = shouldHide
                 }
             }

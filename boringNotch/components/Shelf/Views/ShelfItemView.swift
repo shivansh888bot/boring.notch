@@ -63,11 +63,11 @@ struct ShelfItemView: View {
                     .padding(.horizontal, 5)
             }
         }
-        .onChange(of: viewModel.isDropTargeted) { _, targeted in
+        .onChange(of: viewModel.isDropTargeted) { targeted in
             vm.dragDetectorTargeting = targeted
             // Debounce drop target state changes
             Task { @MainActor in
-                try? await Task.sleep(for: .milliseconds(50))
+                try? await Task.sleep(nanoseconds: 50_000_000)
                 debouncedDropTarget = targeted
             }
         }
@@ -83,7 +83,7 @@ struct ShelfItemView: View {
                 quickLookService.show(urls: urls, selectFirst: true)
             }
         }
-        .onChange(of: viewModel.thumbnail) { _, _ in
+        .onChange(of: viewModel.thumbnail) { _ in
             // Invalidate cached preview when thumbnail changes
             Task {
                 cachedPreviewImage = await renderDragPreview()
@@ -127,9 +127,9 @@ struct ShelfItemView: View {
 
     private var backgroundColor: Color {
         if debouncedDropTarget {
-            return Color.accentColor.opacity(0.25)
+            return Color.effectiveAccent.opacity(0.25)
         } else if isSelected {
-            return Color.accentColor.opacity(0.15)
+            return Color.effectiveAccent.opacity(0.15)
         } else {
             return Color.clear
         }
@@ -137,9 +137,9 @@ struct ShelfItemView: View {
 
     private var strokeColor: Color {
         if debouncedDropTarget {
-            return Color.accentColor.opacity(0.9)
+            return Color.effectiveAccent.opacity(0.9)
         } else if isSelected {
-            return Color.accentColor.opacity(0.8)
+            return Color.effectiveAccent.opacity(0.8)
         } else {
             return Color.clear
         }
@@ -160,9 +160,8 @@ struct ShelfItemView: View {
     @MainActor
     private func renderDragPreview() async -> NSImage {
         let content = DragPreviewView(thumbnail: viewModel.thumbnail ?? item.icon, displayName: item.displayName)
-        let renderer = ImageRenderer(content: content)
-        renderer.scale = NSScreen.main?.backingScaleFactor ?? 2.0
-        return renderer.nsImage ?? (viewModel.thumbnail ?? item.icon)
+        let scale = NSScreen.main?.backingScaleFactor ?? 2.0
+        return renderViewToNSImage(content, scale: scale) ?? (viewModel.thumbnail ?? item.icon)
     }
 
     
@@ -200,13 +199,12 @@ private struct DraggableClickHandler<Content: View>: NSViewRepresentable {
     
     private func renderDragPreview() -> NSImage {
         let content = dragPreviewContent()
-        let renderer = ImageRenderer(content: content)
-        renderer.scale = NSScreen.main?.backingScaleFactor ?? 2.0
-        
-        if let nsImage = renderer.nsImage {
+        let scale = NSScreen.main?.backingScaleFactor ?? 2.0
+
+        if let nsImage = renderViewToNSImage(content, scale: scale) {
             return nsImage
         }
-        
+
         // Fallback to icon if rendering fails
         return viewModel.thumbnail ?? item.icon
     }
@@ -368,4 +366,35 @@ private struct DraggableClickHandler<Content: View>: NSViewRepresentable {
             return false
         }
     }
+}
+
+// MARK: - Monterey view rendering
+
+/// Renders a SwiftUI view to an NSImage via NSHostingView.
+/// Monterey equivalent of the macOS 13 image renderer. Call on the main thread.
+private func renderViewToNSImage<Content: View>(_ content: Content, scale: CGFloat) -> NSImage? {
+    let hostingView = NSHostingView(rootView: content)
+    let size = hostingView.fittingSize
+    guard size.width > 0, size.height > 0 else { return nil }
+    hostingView.frame = NSRect(origin: .zero, size: size)
+    hostingView.layoutSubtreeIfNeeded()
+
+    guard let bitmapRep = NSBitmapImageRep(
+        bitmapDataPlanes: nil,
+        pixelsWide: Int(size.width * scale),
+        pixelsHigh: Int(size.height * scale),
+        bitsPerSample: 8,
+        samplesPerPixel: 4,
+        hasAlpha: true,
+        isPlanar: false,
+        colorSpaceName: .deviceRGB,
+        bytesPerRow: 0,
+        bitsPerPixel: 0
+    ) else { return nil }
+    bitmapRep.size = size
+    hostingView.cacheDisplay(in: hostingView.bounds, to: bitmapRep)
+
+    let image = NSImage(size: size)
+    image.addRepresentation(bitmapRep)
+    return image
 }

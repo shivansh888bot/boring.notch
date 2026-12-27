@@ -23,21 +23,25 @@ struct OpenNotchHUD: View {
                 case .volume:
                     if icon.isEmpty {
                         Image(systemName: SpeakerSymbol(value))
-                            .contentTransition(.interpolate)
+                            .id(SpeakerSymbol(value))
+                            .transition(.opacity)
                     } else {
                         Image(systemName: icon)
-                            .contentTransition(.interpolate)
+                            .id(icon)
+                            .transition(.opacity)
                     }
                 case .brightness:
                     Image(systemName: "sun.max.fill")
-                        .contentTransition(.symbolEffect)
+                        .transition(.opacity)
                 case .backlight:
                     Image(systemName: value > 0.5 ? "light.max" : "light.min")
-                        .contentTransition(.interpolate)
+                        .id(value > 0.5 ? "light.max" : "light.min")
+                        .transition(.opacity)
                 case .mic:
                     Image(systemName: "mic")
                         .symbolVariant(value > 0 ? .none : .slash)
-                        .contentTransition(.interpolate)
+                        .id(value > 0)
+                        .transition(.opacity)
                 default:
                     EmptyView()
                 }
@@ -73,7 +77,7 @@ struct OpenNotchHUD: View {
         .background(
             Capsule()
                 .fill(Color.black)
-                .stroke(Color.white.opacity(0.1), lineWidth: 1)
+                .overlay(Capsule().stroke(Color.white.opacity(0.1), lineWidth: 1))
         )
     }
     
@@ -98,9 +102,11 @@ struct OpenNotchHUD: View {
     }
 }
 
-#Preview {
+struct OpenNotchHUD_Previews: PreviewProvider {
+    static var previews: some View {
     OpenNotchHUD(type: .constant(.volume), value: .constant(0.5), icon: .constant(""))
         .environmentObject(BoringViewModel())
         .padding()
         .background(Color.gray)
+}
 }

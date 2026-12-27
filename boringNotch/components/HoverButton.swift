@@ -12,7 +12,6 @@ struct HoverButton: View {
     var iconColor: Color = .primary
     var scale: Image.Scale = .medium
     var action: () -> Void
-    var contentTransition: ContentTransition = .symbolEffect;
     
     @State private var isHovering = false
 
@@ -31,14 +30,15 @@ struct HoverButton: View {
                         .overlay {
                             Image(systemName: icon)
                                 .foregroundColor(iconColor)
-                                .contentTransition(contentTransition)
+                                .id(icon)
+                                .transition(.opacity)
                                 .font(scale == .large ? .largeTitle : .body)
                         }
                 }
         }
         .buttonStyle(PlainButtonStyle())
         .onHover { hovering in
-            withAnimation(.smooth(duration: 0.3)) {
+            withAnimation(.spring(response: 0.3, dampingFraction: 1.0)) {
                 isHovering = hovering
             }
         }

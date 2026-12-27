@@ -17,10 +17,13 @@ struct BouncingButtonStyle: ButtonStyle {
             .background(
                 RoundedRectangle(cornerRadius: Defaults[.cornerRadiusScaling] ? 10 : MusicPlayerImageSizes.cornerRadiusInset.closed)
                     .fill(Color(red: 20/255, green: 20/255, blue: 20/255))
-                    .strokeBorder(.white.opacity(0.04), lineWidth: 1)
+                    .overlay(
+                        RoundedRectangle(cornerRadius: Defaults[.cornerRadiusScaling] ? 10 : MusicPlayerImageSizes.cornerRadiusInset.closed)
+                            .strokeBorder(.white.opacity(0.04), lineWidth: 1)
+                    )
             )
             .scaleEffect(isPressed ? 0.9 : 1.0)
-            .onChange(of: configuration.isPressed) { _, _ in
+            .onChange(of: configuration.isPressed) { _ in
                 withAnimation(.spring(response: 0.3, dampingFraction: 0.3, blendDuration: 0.3)) {
                     isPressed.toggle()
                 }

@@ -92,25 +92,23 @@ struct ContentView: View {
             VStack(spacing: 0) {
                 let mainLayout = NotchLayout()
                     .frame(alignment: .top)
-                    .padding(
-                        .horizontal,
-                        vm.notchState == .open
-                        ? Defaults[.cornerRadiusScaling]
-                        ? (cornerRadiusInsets.opened.top) : (cornerRadiusInsets.opened.bottom)
-                        : cornerRadiusInsets.closed.bottom
-                    )
+                    // Floating pill: NotchShape is now full-width, so the
+                    // horizontal padding only sets content inset (upstream
+                    // padded extra to compensate the notch-fusion flare).
+                    .padding(.horizontal, vm.notchState == .open ? 0 : 8)
                     .padding([.horizontal, .bottom], vm.notchState == .open ? 12 : 0)
                     .background(.black)
                     .clipShape(currentNotchShape)
-                    .overlay(alignment: .top) {
-                        Rectangle()
-                            .fill(.black)
-                            .frame(height: 1)
-                            .padding(.horizontal, topCornerRadius)
+                    .overlay {
+                        // Deep Cabernet hairline from mockup 5.
+                        currentNotchShape
+                            .stroke(Color.cabernetHighlight.opacity(0.55), lineWidth: 1)
                     }
                     .shadow(
-                        color: ((vm.notchState == .open || isHovering) && Defaults[.enableShadow])
-                            ? .black.opacity(0.7) : .clear, radius: Defaults[.cornerRadiusScaling] ? 6 : 4
+                        color: Defaults[.enableShadow]
+                            ? .black.opacity((vm.notchState == .open || isHovering) ? 0.55 : 0.4)
+                            : .clear,
+                        radius: 12, x: 0, y: 4
                     )
                     .padding(
                         .bottom,
@@ -118,14 +116,16 @@ struct ContentView: View {
                     )
                 
                 mainLayout
-                    .frame(height: vm.notchState == .open ? vm.notchSize.height : nil)
+                    .padding(.top, islandShadowInset)
+                    .frame(maxWidth: vm.notchState == .open ? openNotchSize.width : nil)
+                    .frame(height: vm.notchState == .open ? vm.notchSize.height + islandShadowInset : nil)
                     .conditionalModifier(true) { view in
                         let openAnimation = Animation.spring(response: 0.42, dampingFraction: 0.8, blendDuration: 0)
                         let closeAnimation = Animation.spring(response: 0.45, dampingFraction: 1.0, blendDuration: 0)
                         
                         return view
                             .animation(vm.notchState == .open ? openAnimation : closeAnimation, value: vm.notchState)
-                            .animation(.smooth, value: gestureProgress)
+                            .animation(.spring(response: 0.35, dampingFraction: 0.85), value: gestureProgress)
                     }
                     .contentShape(Rectangle())
                     .onHover { hovering in
@@ -150,7 +150,7 @@ struct ContentView: View {
                         if vm.notchState == .open && !isHovering && !vm.isBatteryPopoverActive {
                             hoverTask?.cancel()
                             hoverTask = Task {
-                                try? await Task.sleep(for: .milliseconds(100))
+                                try? await Task.sleep(nanoseconds: 100_000_000)
                                 guard !Task.isCancelled else { return }
                                 await MainActor.run {
                                     if self.vm.notchState == .open && !self.isHovering && !self.vm.isBatteryPopoverActive && !SharingStateManager.shared.preventNotchClose {
@@ -160,18 +160,18 @@ struct ContentView: View {
                             }
                         }
                     }
-                    .onChange(of: vm.notchState) { _, newState in
+                    .onChange(of: vm.notchState) { newState in
                         if newState == .closed && isHovering {
                             withAnimation {
                                 isHovering = false
                             }
                         }
                     }
-                    .onChange(of: vm.isBatteryPopoverActive) {
+                    .onChange(of: vm.isBatteryPopoverActive) { _ in
                         if !vm.isBatteryPopoverActive && !isHovering && vm.notchState == .open && !SharingStateManager.shared.preventNotchClose {
                             hoverTask?.cancel()
                             hoverTask = Task {
-                                try? await Task.sleep(for: .milliseconds(100))
+                                try? await Task.sleep(nanoseconds: 100_000_000)
                                 guard !Task.isCancelled else { return }
                                 await MainActor.run {
                                     if !self.vm.isBatteryPopoverActive && !self.isHovering && self.vm.notchState == .open && !SharingStateManager.shared.preventNotchClose {
@@ -181,7 +181,9 @@ struct ContentView: View {
                             }
                         }
                     }
-                    .sensoryFeedback(.alignment, trigger: haptics)
+                    .onChange(of: haptics) { _ in
+                        NSHapticFeedbackManager.defaultPerformer.perform(.alignment, performanceTime: .now)
+                    }
                     .contextMenu {
                         Button("Settings") {
                             DispatchQueue.main.async {
@@ -210,11 +212,11 @@ struct ContentView: View {
             y: gestureScale,
             anchor: .top
         )
-        .animation(.smooth, value: gestureProgress)
+        .animation(.spring(response: 0.35, dampingFraction: 0.85), value: gestureProgress)
         .background(dragDetector)
         .preferredColorScheme(.dark)
         .environmentObject(vm)
-        .onChange(of: vm.anyDropZoneTargeting) { _, isTargeted in
+        .onChange(of: vm.anyDropZoneTargeting) { isTargeted in
             anyDropDebounceTask?.cancel()
 
             if isTargeted {
@@ -226,7 +228,7 @@ struct ContentView: View {
             }
 
             anyDropDebounceTask = Task { @MainActor in
-                try? await Task.sleep(for: .milliseconds(500))
+                try? await Task.sleep(nanoseconds: 500_000_000)
                 guard !Task.isCancelled else { return }
 
                 if vm.dropEvent {
@@ -354,7 +356,7 @@ struct ContentView: View {
                 .transition(
                     .scale(scale: 0.8, anchor: .top)
                     .combined(with: .opacity)
-                    .animation(.smooth(duration: 0.35))
+                    .animation(.spring(response: 0.35, dampingFraction: 0.85))
                 )
                 .zIndex(1)
                 .allowsHitTesting(vm.notchState == .open)
@@ -452,9 +454,17 @@ struct ContentView: View {
                 if useMusicVisualizer {
                     Rectangle()
                         .fill(
-                            Defaults[.coloredSpectrogram]
-                                ? Color(nsColor: musicManager.avgColor).gradient
-                                : Color.gray.gradient
+                            LinearGradient(
+                                colors: [
+                                    (Defaults[.coloredSpectrogram]
+                                        ? Color(nsColor: musicManager.avgColor)
+                                        : Color.cabernetHighlight).opacity(0.75),
+                                    Defaults[.coloredSpectrogram]
+                                        ? Color(nsColor: musicManager.avgColor)
+                                        : Color.cabernetHighlight
+                                ],
+                                startPoint: .top, endPoint: .bottom
+                            )
                         )
                         .frame(width: 50, alignment: .center)
                         .matchedGeometryEffect(id: "spectrum", in: albumArtNamespace)
@@ -528,7 +538,7 @@ struct ContentView: View {
                   Defaults[.openNotchOnHover] else { return }
             
             hoverTask = Task {
-                try? await Task.sleep(for: .seconds(Defaults[.minimumHoverDuration]))
+                try? await Task.sleep(nanoseconds: UInt64(Defaults[.minimumHoverDuration] * 1_000_000_000))
                 guard !Task.isCancelled else { return }
                 
                 await MainActor.run {
@@ -541,7 +551,7 @@ struct ContentView: View {
             }
         } else {
             hoverTask = Task {
-                try? await Task.sleep(for: .milliseconds(100))
+                try? await Task.sleep(nanoseconds: 100_000_000)
                 guard !Task.isCancelled else { return }
                 
                 await MainActor.run {
@@ -651,10 +661,3 @@ struct GeneralDropTargetDelegate: DropDelegate {
     }
 }
 
-#Preview {
-    let vm = BoringViewModel()
-    vm.open()
-    return ContentView()
-        .environmentObject(vm)
-        .frame(width: vm.notchSize.width, height: vm.notchSize.height)
-}

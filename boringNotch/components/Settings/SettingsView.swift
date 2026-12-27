@@ -12,7 +12,6 @@ import KeyboardShortcuts
 import LaunchAtLogin
 import Sparkle
 import SwiftUI
-import SwiftUIIntrospect
 
 struct SettingsView: View {
     @State private var selectedTab = "General"
@@ -24,105 +23,114 @@ struct SettingsView: View {
         self.updaterController = updaterController
     }
 
+    private struct SettingsTab: Identifiable {
+        let id: String
+        let title: String
+        let icon: String
+    }
+
+    private let tabs: [SettingsTab] = [
+        SettingsTab(id: "General", title: "General", icon: "gear"),
+        SettingsTab(id: "Appearance", title: "Appearance", icon: "eye"),
+        SettingsTab(id: "Media", title: "Media", icon: "play.laptopcomputer"),
+        SettingsTab(id: "Calendar", title: "Calendar", icon: "calendar"),
+        SettingsTab(id: "HUD", title: "HUDs", icon: "dial.medium.fill"),
+        SettingsTab(id: "Battery", title: "Battery", icon: "battery.100.bolt"),
+        SettingsTab(id: "Shelf", title: "Shelf", icon: "books.vertical"),
+        SettingsTab(id: "Shortcuts", title: "Shortcuts", icon: "keyboard"),
+        SettingsTab(id: "Advanced", title: "Advanced", icon: "gearshape.2"),
+        SettingsTab(id: "About", title: "About", icon: "info.circle"),
+    ]
+
+    // Monterey fallback: NavigationSplitView / NavigationLink(value:) /
+    // navigationSplitViewColumnWidth / toolbar(removing:) are macOS 13+.
+    // NavigationView with a sidebar List + detail column is the macOS 12
+    // equivalent and keeps the same tab selection behaviour.
     var body: some View {
-        NavigationSplitView {
-            List(selection: $selectedTab) {
-                NavigationLink(value: "General") {
-                    Label("General", systemImage: "gear")
-                }
-                NavigationLink(value: "Appearance") {
-                    Label("Appearance", systemImage: "eye")
-                }
-                NavigationLink(value: "Media") {
-                    Label("Media", systemImage: "play.laptopcomputer")
-                }
-                NavigationLink(value: "Calendar") {
-                    Label("Calendar", systemImage: "calendar")
-                }
-                NavigationLink(value: "HUD") {
-                    Label("HUDs", systemImage: "dial.medium.fill")
-                }
-                NavigationLink(value: "Battery") {
-                    Label("Battery", systemImage: "battery.100.bolt")
-                }
-//                NavigationLink(value: "Downloads") {
-//                    Label("Downloads", systemImage: "square.and.arrow.down")
-//                }
-                NavigationLink(value: "Shelf") {
-                    Label("Shelf", systemImage: "books.vertical")
-                }
-                NavigationLink(value: "Shortcuts") {
-                    Label("Shortcuts", systemImage: "keyboard")
-                }
-                // NavigationLink(value: "Extensions") {
-                //     Label("Extensions", systemImage: "puzzlepiece.extension")
-                // }
-                NavigationLink(value: "Advanced") {
-                    Label("Advanced", systemImage: "gearshape.2")
-                }
-                NavigationLink(value: "About") {
-                    Label("About", systemImage: "info.circle")
+        NavigationView {
+            List {
+                ForEach(tabs) { tab in
+                    Button {
+                        selectedTab = tab.id
+                    } label: {
+                        Label(tab.title, systemImage: tab.icon)
+                            .frame(maxWidth: .infinity, alignment: .leading)
+                            .contentShape(Rectangle())
+                    }
+                    .buttonStyle(.plain)
+                    .listRowBackground(
+                        selectedTab == tab.id
+                            ? Color.effectiveAccent.opacity(0.18)
+                            : Color.clear
+                    )
                 }
             }
             .listStyle(SidebarListStyle())
             .tint(.effectiveAccent)
-            .toolbar(removing: .sidebarToggle)
-            .navigationSplitViewColumnWidth(200)
-        } detail: {
-            Group {
-                switch selectedTab {
-                case "General":
-                    GeneralSettings()
-                case "Appearance":
-                    Appearance()
-                case "Media":
-                    Media()
-                case "Calendar":
-                    CalendarSettings()
-                case "HUD":
-                    HUD()
-                case "Battery":
-                    Charge()
-                case "Shelf":
-                    Shelf()
-                case "Shortcuts":
-                    Shortcuts()
-                case "Extensions":
-                    GeneralSettings()
-                case "Advanced":
-                    Advanced()
-                case "About":
-                    if let controller = updaterController {
-                        About(updaterController: controller)
-                    } else {
-                        // Fallback with a default controller
-                        About(
-                            updaterController: SPUStandardUpdaterController(
-                                startingUpdater: false, updaterDelegate: nil,
-                                userDriverDelegate: nil))
-                    }
-                default:
-                    GeneralSettings()
-                }
-            }
-            .frame(maxWidth: .infinity, maxHeight: .infinity)
+            .frame(width: 200)
+
+            detail
+                .frame(maxWidth: .infinity, maxHeight: .infinity)
         }
-        .navigationSplitViewStyle(.balanced)
-        .toolbar(removing: .sidebarToggle)
-        .toolbar {
-            ToolbarItem(placement: .principal) {
-                Text("")
-                    .frame(width: 0, height: 0)
-                    .accessibilityHidden(true)
-            }
-        }
-        .formStyle(.grouped)
+        .navigationViewStyle(.columns)
+        .groupedFormStyleIfAvailable()
         .frame(width: 700)
         .background(Color(NSColor.windowBackgroundColor))
         .tint(.effectiveAccent)
         .id(accentColorUpdateTrigger)
         .onReceive(NotificationCenter.default.publisher(for: NSNotification.Name("AccentColorChanged"))) { _ in
             accentColorUpdateTrigger = UUID()
+        }
+    }
+
+    @ViewBuilder
+    private var detail: some View {
+        switch selectedTab {
+        case "General":
+            GeneralSettings()
+        case "Appearance":
+            Appearance()
+        case "Media":
+            Media()
+        case "Calendar":
+            CalendarSettings()
+        case "HUD":
+            HUD()
+        case "Battery":
+            Charge()
+        case "Shelf":
+            Shelf()
+        case "Shortcuts":
+            Shortcuts()
+        case "Extensions":
+            GeneralSettings()
+        case "Advanced":
+            Advanced()
+        case "About":
+            if let controller = updaterController {
+                About(updaterController: controller)
+            } else {
+                // Fallback with a default controller
+                About(
+                    updaterController: SPUStandardUpdaterController(
+                        startingUpdater: false, updaterDelegate: nil,
+                        userDriverDelegate: nil))
+            }
+        default:
+            GeneralSettings()
+        }
+    }
+}
+
+extension View {
+    /// `.formStyle(.grouped)` is macOS 13+; on Monterey the Form keeps its
+    /// default (macOS 12) appearance.
+    @ViewBuilder
+    func groupedFormStyleIfAvailable() -> some View {
+        if #available(macOS 13.0, *) {
+            self.formStyle(.grouped)
+        } else {
+            self
         }
     }
 }
@@ -267,7 +275,7 @@ struct GeneralSettings: View {
             Button("Quit app") {
                 NSApp.terminate(self)
             }
-            .controlSize(.extraLarge)
+            .controlSize(.large)
         }
         .accentColor(.effectiveAccent)
         .navigationTitle("General")
@@ -609,7 +617,7 @@ struct Media: View {
                         Text(controller.rawValue).tag(controller)
                     }
                 }
-                .onChange(of: mediaController) { _, _ in
+                .onChange(of: mediaController) { _ in
                     NotificationCenter.default.post(
                         name: Notification.Name.mediaControllerChanged,
                         object: nil
@@ -732,7 +740,7 @@ struct CalendarSettings: View {
                 Text("Always show full event titles")
             }
             Section(header: Text("Calendars")) {
-                if calendarManager.calendarAuthorizationStatus != .fullAccess {
+                if calendarManager.calendarAuthorizationStatus != .authorized {
                     Text("Calendar access is denied. Please enable it in System Settings.")
                         .foregroundColor(.red)
                         .multilineTextAlignment(.center)
@@ -768,7 +776,7 @@ struct CalendarSettings: View {
                 }
             }
             Section(header: Text("Reminders")) {
-                if calendarManager.reminderAuthorizationStatus != .fullAccess {
+                if calendarManager.reminderAuthorizationStatus != .authorized {
                     Text("Reminder access is denied. Please enable it in System Settings.")
                         .foregroundColor(.red)
                         .multilineTextAlignment(.center)
@@ -835,7 +843,6 @@ func lighterColor(from nsColor: NSColor, amount: CGFloat = 0.14) -> Color {
 struct About: View {
     @State private var showBuildNumber: Bool = false
     let updaterController: SPUStandardUpdaterController
-    @Environment(\.openWindow) var openWindow
     var body: some View {
         VStack {
             Form {
@@ -902,7 +909,7 @@ struct About: View {
             //            Button("Welcome window") {
             //                openWindow(id: "onboarding")
             //            }
-            //            .controlSize(.extraLarge)
+            //            .controlSize(.large)
             CheckForUpdatesView(updater: updaterController.updater)
         }
         .navigationTitle("About")
@@ -1275,9 +1282,7 @@ struct Appearance: View {
                         }
                     }
                 }
-                .safeAreaPadding(
-                    EdgeInsets(top: 5, leading: 0, bottom: 5, trailing: 0)
-                )
+                .padding(.vertical, 5)
                 .frame(minHeight: 120)
                 .actionBar {
                     HStack(spacing: 5) {
@@ -1363,7 +1368,7 @@ struct Appearance: View {
                         }
                     }
                     .textFieldStyle(RoundedBorderTextFieldStyle())
-                    .controlSize(.extraLarge)
+                    .controlSize(.large)
                     .padding()
                 }
             } header: {
@@ -1794,6 +1799,8 @@ func warningBadge(_ text: String, _ description: String) -> some View {
     }
 }
 
-#Preview {
-    HUD()
+struct HUD_Previews: PreviewProvider {
+    static var previews: some View {
+        HUD()
+    }
 }

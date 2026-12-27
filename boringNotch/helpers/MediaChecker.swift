@@ -16,6 +16,9 @@ final class MediaChecker: Sendable {
     }
 
     func checkDeprecationStatus() async throws -> Bool {
+        // Dynamic Island Air: adapter binaries are minos 15.0; on macOS < 15
+        // (Monterey) direct MediaRemote is unrestricted, never deprecated.
+        if #unavailable(macOS 15) { return false }
         try await Task.detached(priority: .userInitiated) {
             guard let scriptURL = Bundle.main.url(forResource: "mediaremote-adapter", withExtension: "pl"),
                   let nowPlayingTestClientPath = Bundle.main.url(forResource: "MediaRemoteAdapterTestClient", withExtension: nil)?.path,
@@ -41,7 +44,7 @@ final class MediaChecker: Sendable {
                     return true
                 }
                 group.addTask {
-                    try await Task.sleep(for: .seconds(10))
+                    try await Task.sleep(nanoseconds: 10_000_000_000)
                     if process.isRunning {
                         process.terminate()
                     }

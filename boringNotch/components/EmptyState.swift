@@ -17,10 +17,12 @@ struct EmptyStateView: View {
             Text(message)
                 .font(.system(size:14))
                 .foregroundColor(.gray)
-        }.transition(.blurReplace.animation(.spring(.bouncy(duration: 0.3)))) // Smooth animation
+        }.transition(.scale(scale: 0.95).combined(with: .opacity).animation(.spring(response: 0.3, dampingFraction: 0.7))) // Monterey equivalent of the macOS 14 blur-replace + bouncy preset
     }
 }
 
-#Preview {
+struct EmptyState_Previews: PreviewProvider {
+    static var previews: some View {
     EmptyStateView(message: "Play some music babies")
+}
 }

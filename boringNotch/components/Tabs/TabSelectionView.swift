@@ -26,7 +26,7 @@ struct TabSelectionView: View {
         HStack(spacing: 0) {
             ForEach(tabs) { tab in
                     TabButton(label: tab.label, icon: tab.icon, selected: coordinator.currentView == tab.view) {
-                        withAnimation(.smooth) {
+                        withAnimation(.spring(response: 0.5, dampingFraction: 1.0)) {
                             coordinator.currentView = tab.view
                         }
                     }
@@ -50,6 +50,8 @@ struct TabSelectionView: View {
     }
 }
 
-#Preview {
+struct TabSelectionView_Previews: PreviewProvider {
+    static var previews: some View {
     BoringHeader().environmentObject(BoringViewModel())
+}
 }

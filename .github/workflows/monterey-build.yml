@@ -1,0 +1,229 @@
+# Dynamic Island Air — Monterey (macOS 12) universal build for Sir's 2017 MacBook Air.
+# Public GPL fork => GitHub-hosted macOS minutes are free/unlimited (Rs 0).
+# NOTE: cue card asked for macos-13, but that runner image was retired
+# 2025-12-04 (macos-14 retired 2026-11-02). macos-15 (Xcode 16) still
+# builds MACOSX_DEPLOYMENT_TARGET=12.0 universal x86_64+arm64 binaries.
+name: Monterey Build (Dynamic Island Air)
+
+"on":
+  workflow_dispatch:
+    inputs:
+      release:
+        description: "Attach DMG to a GitHub release"
+        required: false
+        default: false
+        type: boolean
+      tag:
+        description: "Release tag (blank = monterey-air-<run_number>)"
+        required: false
+        default: ""
+        type: string
+  push:
+    branches:
+      - monterey-air
+
+permissions:
+  contents: write # only used by the optional release step (gh release)
+
+concurrency:
+  group: monterey-build-${{ github.ref }}
+  cancel-in-progress: false
+
+jobs:
+  build:
+    name: Build universal Monterey app + DMG
+    runs-on: macos-15-intel
+    timeout-minutes: 60
+    env:
+      PROJECT: boringNotch.xcodeproj
+      SCHEME: boringNotch
+      CONFIGURATION: Release
+      DMG_NAME: DynamicIslandAir-Monterey.dmg
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Toolchain
+        run: |
+          sw_vers
+          xcodebuild -version
+          ls -d /Applications/Xcode*.app 2>/dev/null || true
+          uname -m
+
+      - name: List schemes and assert expected scheme
+        shell: bash
+        run: |
+          set -euo pipefail
+          xcodebuild -list -project "$PROJECT" | tee schemes.txt
+          # No shared .xcscheme in tree: xcodebuild autocreates one per target.
+          # Upstream CI builds -scheme boringNotch; fail loud if that changes.
+          if ! grep -Eq "^[[:space:]]+${SCHEME}[[:space:]]*$" schemes.txt; then
+            echo "::error::Scheme '${SCHEME}' not found in xcodebuild -list output above"
+            exit 1
+          fi
+          echo "Scheme '${SCHEME}' present."
+
+      - name: Resolve Swift packages
+        run: xcodebuild -resolvePackageDependencies -project "$PROJECT" -scheme "$SCHEME"
+
+      - name: Build (Release, universal, macOS 12.0, unsigned)
+        shell: bash
+        run: |
+          set -uo pipefail
+          xcodebuild \
+            -project "$PROJECT" \
+            -scheme "$SCHEME" \
+            -configuration "$CONFIGURATION" \
+            -derivedDataPath build \
+            -destination "generic/platform=macOS" \
+            ARCHS="x86_64 arm64" \
+            ONLY_ACTIVE_ARCH=NO \
+            MACOSX_DEPLOYMENT_TARGET=12.0 \
+            CODE_SIGNING_ALLOWED=NO \
+            CODE_SIGNING_REQUIRED=NO \
+            CODE_SIGN_IDENTITY="" \
+            2>&1 | tee build.log
+          status=${PIPESTATUS[0]}
+          if [ "$status" -ne 0 ]; then
+            echo "::group::Compile errors (first 120)"
+            grep -E "error:|fatal error:" build.log | head -n 120 || true
+            echo "::endgroup::"
+            echo "::error::xcodebuild failed with exit code $status (full log in build-log artifact)"
+            exit "$status"
+          fi
+          echo "Build succeeded."
+          grep -c "warning:" build.log || true
+
+      - name: Locate .app, ad-hoc codesign, verify archs + minos
+        shell: bash
+        run: |
+          set -euo pipefail
+          PRODUCTS="build/Build/Products/${CONFIGURATION}"
+          echo "Products:"; ls -la "$PRODUCTS"
+          APP="$(find "$PRODUCTS" -maxdepth 1 -name '*.app' | head -n 1)"
+          if [ -z "$APP" ]; then
+            echo "::error::No .app found in $PRODUCTS"
+            exit 1
+          fi
+          echo "APP=$APP" >> "$GITHUB_ENV"
+          echo "Found app: $APP"
+
+          # Dynamic Island Air: bundled mediaremote-adapter binaries are
+          # minos 15.0 and cannot load on Monterey; the fork uses direct
+          # MediaRemote on macOS < 15, so exclude them from the app bundle
+          # (source stays in repo for GPL).
+          rm -rf "$APP/Contents/Frameworks/MediaRemoteAdapter.framework" \
+                 "$APP/Contents/MacOS/MediaRemoteAdapterTestClient" \
+                 "$APP/Contents/Resources/MediaRemoteAdapterTestClient" 2>/dev/null || true
+          find "$APP" -name "MediaRemoteAdapter*" -print -exec rm -rf {} + 2>/dev/null || true
+
+          # Ad-hoc sign inside-out, app last WITH entitlements + hardened runtime.
+          find "$APP/Contents" \( -name "*.framework" -o -name "*.xpc" -o -name "*.app" \) -print0 |
+            sort -rz | while IFS= read -r -d '' nested; do
+              codesign --force --sign - "$nested" || true
+            done
+          codesign --force --sign - --options runtime \
+            --entitlements boringNotch/boringNotch.entitlements "$APP"
+          codesign --verify --verbose=2 "$APP"
+          codesign -d --entitlements:- "$APP" 2>&1 | head -n 40 || true
+
+          # Every Mach-O in the bundle must launch on Monterey (minos <= 12).
+          FAIL=0
+          while IFS= read -r -d '' f; do
+            if file "$f" | grep -q "Mach-O"; then
+              MINOS="$(otool -l "$f" 2>/dev/null | awk '/minos/{print $2}' | sort -V | tail -1)"
+              echo "minos $MINOS  $f"
+              case "$MINOS" in 10.*|11.*|12.0|"") ;; *) echo "::error::minos $MINOS > 12.0: $f"; FAIL=1;; esac
+            fi
+          done < <(find "$APP" -type f -print0)
+          [ "$FAIL" -eq 0 ] || exit 1
+          codesign -dv "$APP" 2>&1 | head -n 20 || true
+
+          EXEC_NAME="$(/usr/libexec/PlistBuddy -c 'Print :CFBundleExecutable' "$APP/Contents/Info.plist")"
+          BIN="$APP/Contents/MacOS/$EXEC_NAME"
+          echo "Executable: $BIN"
+          file "$BIN"
+          ARCHS_OUT="$(lipo -archs "$BIN")"
+          echo "lipo -archs: $ARCHS_OUT"
+          case " $ARCHS_OUT " in *" x86_64 "*) ;; *) echo "::error::x86_64 slice missing (Intel Air needs it)"; exit 1;; esac
+          case " $ARCHS_OUT " in *" arm64 "*) ;; *) echo "::error::arm64 slice missing"; exit 1;; esac
+
+          echo "LC_BUILD_VERSION / minos:"
+          otool -l "$BIN" | grep -A 4 "LC_BUILD_VERSION" || true
+          if ! otool -l "$BIN" | grep -Eq "minos 12\.0"; then
+            echo "::error::Binary minos is not 12.0 — will not launch on Monterey"
+            exit 1
+          fi
+          echo "Verified: universal ($ARCHS_OUT), minos 12.0, ad-hoc signed."
+
+      - name: Create DMG
+        shell: bash
+        run: |
+          set -euo pipefail
+          rm -rf dmg-staging "$DMG_NAME"
+          mkdir -p dmg-staging
+          cp -R "$APP" dmg-staging/
+          ln -s /Applications dmg-staging/Applications
+          cp LICENSE THIRD_PARTY_LICENSES dmg-staging/ 2>/dev/null || true
+          cat > dmg-staging/SOURCE-NOTICE.txt <<'NOTICE'
+          Dynamic Island Air — GPL-3.0 fork of Boring Notch by TheBoredTeam
+          Upstream: https://github.com/TheBoredTeam/boring.notch
+          Fork source: https://github.com/Shivansh-MIshra-creates/boring.notch (branch monterey-air)
+          NOTICE
+          hdiutil create \
+            -volname "Dynamic Island Air" \
+            -srcfolder dmg-staging \
+            -ov -format UDZO \
+            "$DMG_NAME"
+          ls -lh "$DMG_NAME"
+          shasum -a 256 "$DMG_NAME" | tee "$DMG_NAME.sha256"
+
+      - name: Upload DMG artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: DynamicIslandAir-Monterey-dmg
+          path: |
+            ${{ env.DMG_NAME }}
+            ${{ env.DMG_NAME }}.sha256
+          if-no-files-found: error
+
+      - name: Upload build log
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: build-log
+          path: |
+            build.log
+            schemes.txt
+          if-no-files-found: ignore
+
+      - name: Attach DMG to GitHub release
+        if: ${{ github.event_name == 'workflow_dispatch' && inputs.release }}
+        shell: bash
+        env:
+          GH_TOKEN: ${{ github.token }}
+          TAG_INPUT: ${{ inputs.tag }}
+        run: |
+          set -euo pipefail
+          TAG="${TAG_INPUT:-monterey-air-${{ github.run_number }}}"
+          NOTES="Dynamic Island Air — Boring Notch fork (GPL-3.0), universal x86_64+arm64, macOS 12.0+ (Monterey), ad-hoc signed. First launch: right-click app > Open. Built from ${{ github.sha }}."
+          if gh release view "$TAG" >/dev/null 2>&1; then
+            gh release upload "$TAG" "$DMG_NAME" "$DMG_NAME.sha256" --clobber
+          else
+            gh release create "$TAG" "$DMG_NAME" "$DMG_NAME.sha256" \
+              --title "Dynamic Island Air $TAG" \
+              --notes "$NOTES" \
+              --target "${{ github.sha }}"
+          fi
+          echo "Release: $(gh release view "$TAG" --json url --jq .url)"
+
+      - name: Summary
+        if: always()
+        shell: bash
+        run: |
+          {
+            echo "## Monterey build"
+            echo "- Runner: macos-15, scheme: $SCHEME, config: $CONFIGURATION"
+            echo "- Target: universal x86_64+arm64, MACOSX_DEPLOYMENT_TARGET=12.0, ad-hoc signed"
+            echo "- DMG: $DMG_NAME (artifact BoringNotch-MontereyAir-dmg)"
+          } >> "$GITHUB_STEP_SUMMARY"

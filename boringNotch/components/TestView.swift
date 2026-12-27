@@ -87,6 +87,8 @@ struct FluidSlider: View {
     }
 }
 
-#Preview {
+struct TestView_Previews: PreviewProvider {
+    static var previews: some View {
     FluidSlider()
+}
 }

@@ -1,3 +1,13 @@
+# Dynamic Island Air (fork)
+
+Fork of [Boring Notch](https://github.com/TheBoredTeam/boring.notch) by TheBoredTeam,
+backported to **macOS Monterey 12 + Intel** for notch-less Macs (2017 MacBook Air):
+floating top-centre Dynamic Island pill, Deep Cabernet accent, faithful upstream style.
+GPL-3.0, same as upstream — full source in this repo, attribution preserved.
+Branch `monterey-air` carries the backport. Unsigned/ad-hoc build: right-click → Open on first launch.
+
+---
+
 <h1 align="center">
   <br>
   <a href="http://theboring.name"><img src="https://framerusercontent.com/images/RFK4vs0kn8pRMuOO58JeyoemXA.png?scale-down-to=256" alt="Boring Notch" width="150"></a>

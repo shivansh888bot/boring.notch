@@ -2,73 +2,8 @@
 //  TipStore.swift
 //  boringNotch
 //
-//  Created by Richard Kunkli on 15/09/2024.
+//  TipKit requires macOS 14, so the tips are removed for the macOS 12
+//  (Monterey) build of Dynamic Island Air. Nothing referenced HUDsTip,
+//  CBTip or TipsView except a commented-out call in SettingsView.
+//  The file is kept (empty) so the Xcode project file list is unchanged.
 //
-
-import SwiftUI
-import TipKit
-
-struct HUDsTip: Tip {
-    var title: Text {
-        Text("Enhance your experience with HUDs")
-    }
-    
-    
-    var message: Text? {
-        Text("Unlock advanced features and improve your experience. Upgrade now for more customizations!")
-    }
-    
-    
-    var image: Image? {
-        AppIcon(for: "theboringteam.boringNotch")
-    }
-    
-    var actions: [Action] {
-        Action {
-            Text("More")
-        }
-    }
-}
-
-struct CBTip: Tip {
-    var title: Text {
-        Text("Boost your productivity with Clipboard Manager")
-    }
-    
-    
-    var message: Text? {
-        Text("Easily copy, store, and manage your most-used content. Upgrade now for advanced features like multi-item storage and quick access!")
-    }
-    
-    
-    var image: Image? {
-        AppIcon(for: "theboringteam.boringNotch")
-    }
-    
-    var actions: [Action] {
-        Action {
-            Text("More")
-        }
-    }
-}
-
-struct TipsView: View {
-    var hudTip = HUDsTip()
-    var cbTip = CBTip()
-    var body: some View {
-        VStack {
-            TipView(hudTip)
-            TipView(cbTip)
-        }
-        .task {
-            try? Tips.configure([
-                .displayFrequency(.immediate),
-                .datastoreLocation(.applicationDefault)
-            ])
-        }
-    }
-}
-
-#Preview {
-    TipsView()
-}

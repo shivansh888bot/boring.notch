@@ -16,8 +16,8 @@ struct NotchShape: Shape {
         topCornerRadius: CGFloat? = nil,
         bottomCornerRadius: CGFloat? = nil
     ) {
-        self.topCornerRadius = topCornerRadius ?? 6
-        self.bottomCornerRadius = bottomCornerRadius ?? 14
+        self.topCornerRadius = topCornerRadius ?? 16
+        self.bottomCornerRadius = bottomCornerRadius ?? 16
     }
 
     var animatableData: AnimatablePair<CGFloat, CGFloat> {
@@ -34,93 +34,39 @@ struct NotchShape: Shape {
     }
 
     func path(in rect: CGRect) -> Path {
+        // Floating pill: a plain rounded rectangle with independent top and
+        // bottom radii (upstream flared the top corners out to the rect
+        // edges to fuse with a physical notch; there is no notch here).
+        // Radii clamp to half the height/width so the closed pill stays a
+        // clean capsule at any closed height.
+        let top = min(topCornerRadius, rect.height / 2, rect.width / 2)
+        let bottom = min(bottomCornerRadius, rect.height / 2, rect.width / 2)
         var path = Path()
 
-        path.move(
-            to: CGPoint(
-                x: rect.minX,
-                y: rect.minY
-            )
-        )
-
+        path.move(to: CGPoint(x: rect.minX + top, y: rect.minY))
+        path.addLine(to: CGPoint(x: rect.maxX - top, y: rect.minY))
         path.addQuadCurve(
-            to: CGPoint(
-                x: rect.minX + topCornerRadius,
-                y: rect.minY + topCornerRadius
-            ),
-            control: CGPoint(
-                x: rect.minX + topCornerRadius,
-                y: rect.minY
-            )
+            to: CGPoint(x: rect.maxX, y: rect.minY + top),
+            control: CGPoint(x: rect.maxX, y: rect.minY)
         )
-
-        path.addLine(
-            to: CGPoint(
-                x: rect.minX + topCornerRadius,
-                y: rect.maxY - bottomCornerRadius
-            )
-        )
-
+        path.addLine(to: CGPoint(x: rect.maxX, y: rect.maxY - bottom))
         path.addQuadCurve(
-            to: CGPoint(
-                x: rect.minX + topCornerRadius + bottomCornerRadius,
-                y: rect.maxY
-            ),
-            control: CGPoint(
-                x: rect.minX + topCornerRadius,
-                y: rect.maxY
-            )
+            to: CGPoint(x: rect.maxX - bottom, y: rect.maxY),
+            control: CGPoint(x: rect.maxX, y: rect.maxY)
         )
-
-        path.addLine(
-            to: CGPoint(
-                x: rect.maxX - topCornerRadius - bottomCornerRadius,
-                y: rect.maxY
-            )
-        )
-
+        path.addLine(to: CGPoint(x: rect.minX + bottom, y: rect.maxY))
         path.addQuadCurve(
-            to: CGPoint(
-                x: rect.maxX - topCornerRadius,
-                y: rect.maxY - bottomCornerRadius
-            ),
-            control: CGPoint(
-                x: rect.maxX - topCornerRadius,
-                y: rect.maxY
-            )
+            to: CGPoint(x: rect.minX, y: rect.maxY - bottom),
+            control: CGPoint(x: rect.minX, y: rect.maxY)
         )
-
-        path.addLine(
-            to: CGPoint(
-                x: rect.maxX - topCornerRadius,
-                y: rect.minY + topCornerRadius
-            )
-        )
-
+        path.addLine(to: CGPoint(x: rect.minX, y: rect.minY + top))
         path.addQuadCurve(
-            to: CGPoint(
-                x: rect.maxX,
-                y: rect.minY
-            ),
-            control: CGPoint(
-                x: rect.maxX - topCornerRadius,
-                y: rect.minY
-            )
+            to: CGPoint(x: rect.minX + top, y: rect.minY),
+            control: CGPoint(x: rect.minX, y: rect.minY)
         )
-
-        path.addLine(
-            to: CGPoint(
-                x: rect.minX,
-                y: rect.minY
-            )
-        )
+        path.closeSubpath()
 
         return path
     }
 }
 
-#Preview {
-    NotchShape(topCornerRadius: 6, bottomCornerRadius: 14)
-        .frame(width: 200, height: 32)
-        .padding(10)
-}

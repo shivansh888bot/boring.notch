@@ -56,6 +56,8 @@ struct OnboardingFinishView: View {
     }
 }
 
-#Preview {
+struct OnboardingFinishView_Previews: PreviewProvider {
+    static var previews: some View {
     OnboardingFinishView(onFinish: { }, onOpenSettings: { })
+}
 }

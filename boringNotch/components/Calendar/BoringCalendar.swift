@@ -5,6 +5,7 @@
 //  Created by Harsh Vardhan  Goswami  on 08/09/24.
 //
 
+import AppKit
 import Defaults
 import SwiftUI
 
@@ -21,66 +22,74 @@ struct Config: Equatable {
 struct WheelPicker: View {
     @EnvironmentObject var vm: BoringViewModel
     @Binding var selectedDate: Date
-    @State private var scrollPosition: Int?
-    @State private var haptics: Bool = false
-    @State private var byClick: Bool = false
+    // Monterey: no scroll-position/scroll-target APIs; track the index to centre
+    // programmatically via ScrollViewReader. Manual scrolling no longer
+    // changes the selected date (no Monterey equivalent of view-aligned
+    // scroll targeting); tapping a date still centres and selects it.
+    @State private var centeredIndex: Int?
     let config: Config
 
     var body: some View {
-        ScrollView(.horizontal, showsIndicators: false) {
-            HStack(spacing: config.spacing) {
-                let spacerNum = config.offset
-                let dateCount = totalDateItems()
-                let totalItems = dateCount + 2 * spacerNum
-                ForEach(0..<totalItems, id: \.self) { index in
-                    if index < spacerNum || index >= spacerNum + dateCount {
-                        // Leading/trailing spacers sized to match a date cell
-                        Spacer()
-                            .frame(width: 24, height: 24)
-                            .id(index)
-                    } else {
-                        let date = dateForItemIndex(index: index, spacerNum: spacerNum)
-                        let isSelected = Calendar.current.isDate(date, inSameDayAs: selectedDate)
-                        dateButton(date: date, isSelected: isSelected, id: index) {
-                            selectedDate = date
-                            byClick = true
-                            withAnimation {
-                                scrollPosition = index
-                            }
-                            if Defaults[.enableHaptics] {
-                                haptics.toggle()
+        ScrollViewReader { proxy in
+            ScrollView(.horizontal, showsIndicators: false) {
+                HStack(spacing: config.spacing) {
+                    let spacerNum = config.offset
+                    let dateCount = totalDateItems()
+                    let totalItems = dateCount + 2 * spacerNum
+                    ForEach(0..<totalItems, id: \.self) { index in
+                        if index < spacerNum || index >= spacerNum + dateCount {
+                            // Leading/trailing spacers sized to match a date cell
+                            Spacer()
+                                .frame(width: 24, height: 24)
+                                .id(index)
+                        } else {
+                            let date = dateForItemIndex(index: index, spacerNum: spacerNum)
+                            let isSelected = Calendar.current.isDate(date, inSameDayAs: selectedDate)
+                            dateButton(date: date, isSelected: isSelected, id: index) {
+                                selectedDate = date
+                                withAnimation {
+                                    centeredIndex = index
+                                }
+                                performHaptic()
                             }
                         }
                     }
                 }
+                .frame(height: 50)
             }
-            .frame(height: 50)
-            .scrollTargetLayout()
-        }
-        .scrollIndicators(.never)
-        .scrollPosition(id: $scrollPosition, anchor: .center)
-        .scrollTargetBehavior(.viewAligned)  // Ensures scroll view snaps the centered view
-        .safeAreaPadding(.horizontal)
-        .sensoryFeedback(.alignment, trigger: haptics)
-        .onChange(of: scrollPosition) { oldValue, newValue in
-            if !byClick {
-                handleScrollChange(newValue: newValue, config: config)
-            } else {
-                byClick = false
-            }
-        }
-        .onAppear {
-            scrollToToday(config: config)
-        }
-        // When parent updates the bound selectedDate (e.g., view reopen), center the wheel on it
-        .onChange(of: selectedDate) { _, newValue in
-            let targetIndex = indexForDate(newValue)
-            if scrollPosition != targetIndex {
-                byClick = true
-                withAnimation {
-                    scrollPosition = targetIndex
+            // Monterey equivalent of the macOS 14 safe-area padding
+            .padding(.horizontal)
+            .onChange(of: centeredIndex) { newValue in
+                guard let newValue else { return }
+                DispatchQueue.main.async {
+                    withAnimation {
+                        proxy.scrollTo(newValue, anchor: .center)
+                    }
                 }
             }
+            .onAppear {
+                scrollToToday(config: config)
+                // Centre even if centeredIndex already held today's index
+                DispatchQueue.main.async {
+                    proxy.scrollTo(indexForDate(Date()), anchor: .center)
+                }
+            }
+            // When parent updates the bound selectedDate (e.g., view reopen), center the wheel on it
+            .onChange(of: selectedDate) { newValue in
+                let targetIndex = indexForDate(newValue)
+                if centeredIndex != targetIndex {
+                    withAnimation {
+                        centeredIndex = targetIndex
+                    }
+                }
+            }
+        }
+    }
+
+    private func performHaptic() {
+        // Monterey equivalent of the macOS 14 sensory-feedback modifier
+        if Defaults[.enableHaptics] {
+            NSHapticFeedbackManager.defaultPerformer.perform(.alignment, performanceTime: .now)
         }
     }
 
@@ -124,24 +133,9 @@ struct WheelPicker: View {
         }
     }
 
-    func handleScrollChange(newValue: Int?, config: Config) {
-        guard let newIndex = newValue else { return }
-        let spacerNum = config.offset
-        let dateCount = totalDateItems()
-        guard (spacerNum..<(spacerNum + dateCount)).contains(newIndex) else { return }
-        let date = dateForItemIndex(index: newIndex, spacerNum: spacerNum)
-        if !Calendar.current.isDate(date, inSameDayAs: selectedDate) {
-            selectedDate = date
-            if Defaults[.enableHaptics] {
-                haptics.toggle()
-            }
-        }
-    }
-
     private func scrollToToday(config: Config) {
         let today = Date()
-        byClick = true
-        scrollPosition = indexForDate(today)
+        centeredIndex = indexForDate(today)
         selectedDate = today
     }
 
@@ -225,12 +219,12 @@ struct CalendarView: View {
         }
         .listRowBackground(Color.clear)
         .frame(height: 120)
-        .onChange(of: selectedDate) {
+        .onChange(of: selectedDate) { _ in
             Task {
                 await calendarManager.updateCurrentDate(selectedDate)
             }
         }
-        .onChange(of: vm.notchState) { _, _ in
+        .onChange(of: vm.notchState) { _ in
             Task {
                 await calendarManager.updateCurrentDate(Date.now)
                 selectedDate = Date.now
@@ -322,19 +316,15 @@ struct EventListView: View {
                     .id(event.id)
                     .padding(.leading, -5)
                     .buttonStyle(PlainButtonStyle())
-                    .listRowSeparator(.automatic)
-                    .listRowSeparatorTint(.gray.opacity(0.2))
                     .listRowBackground(Color.clear)
                 }
             }
             .listStyle(.plain)
-            .scrollIndicators(.never)
-            .scrollContentBackground(.hidden)
             .background(Color.clear)
             .onAppear {
                 scrollToRelevantEvent(proxy: proxy)
             }
-            .onChange(of: filteredEvents) { _, _ in
+            .onChange(of: filteredEvents) { _ in
                 scrollToRelevantEvent(proxy: proxy)
             }
         }
@@ -472,9 +462,11 @@ struct ReminderToggle: View {
     }
 }
 
-#Preview {
+struct BoringCalendar_Previews: PreviewProvider {
+    static var previews: some View {
     CalendarView()
         .frame(width: 215, height: 130)
         .background(.black)
         .environmentObject(BoringViewModel())
+}
 }
